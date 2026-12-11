@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nyan Desktop</title>
+<script>
+  if (["127.0.0.1", "localhost"].includes(location.hostname) && location.port === "8765") {
+    const preview = new URL("/", location.href);
+    preview.port = "8766";
+    location.replace(preview);
+  }
+</script>
 <link rel="stylesheet" href="style.css">
 <script src="desktop.js" defer></script>
 </head>

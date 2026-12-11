@@ -6,9 +6,9 @@ const start = document.querySelector("#start");
 const tasks = document.querySelector("#tasks");
 const clock = document.querySelector("#clock");
 const apps = [
-  { name: "Notes", title: "Untitled - Notes", icon: "notes", menu: ["File", "Edit", "Search", "Help"], content: "<textarea aria-label='Isi catatan'>Nyan! Selamat datang\n\nCoba geser jendela ini dari bilah judul.\n\nBuka aplikasi lewat ikon desktop atau Start. Jendela yang diminimalkan bisa dibuka lagi dari taskbar.</textarea>" },
-  { name: "Files", icon: "files", content: "<h2>Berkas demo</h2><p>Buka catatan atau lihat pengaturan tampilan.</p><button data-open='Notes'>Buka Notes</button> <button data-open='Settings'>Buka Settings</button>" },
-  { name: "Settings", icon: "settings", content: "<h2>Warna desktop</h2><label>Pilih warna latar <input type='color' value='#f8e4ed' aria-label='Warna latar desktop'></label>" },
+  { name: "Notes", title: "Untitled - Notes", icon: "notes", menu: ["File", "Edit", "Search", "Help"], content: "<textarea aria-label='Isi catatan' maxlength='500'>Nyan! Selamat datang di Nyandows98.\n\nAku NoviHe. Ini desktop kecilku di internet. Kalau baru mampir, buka Start → My Profile untuk kenalan, atau tulis sesuatu di Notes ini.</textarea>" },
+  { name: "Files", icon: "files", content: "" },
+  { name: "Settings", icon: "settings", content: "<h2>Warna desktop</h2><label>Pilih warna latar <input type='color' value='#f8e4ed' aria-label='Warna latar desktop'></label><div class='settings-note-limit'><label><input type='checkbox' id='notes-limit' checked aria-describedby='notes-limit-description'> Batas harian Notes</label><p id='notes-limit-description'>1 catatan baru dan 2 edit per hari di browser ini.</p></div>" },
   { name: "About", icon: "about", content: "<h2>Nyan Desktop</h2><p>Desktop kecil bertema kucing. Buka Notes untuk menulis atau Settings untuk mengganti warna latar.</p>" }
 ];
 const profile = {
@@ -30,6 +30,96 @@ const profile = {
 const windows = new Map();
 let stack = 0;
 let active;
+const notesDevelopment = ["localhost", "127.0.0.1"].includes(location.hostname);
+const notesLimitKey = "nyandows98.notes-limit";
+
+function notesLimitEnabled() {
+  try {
+    return localStorage.getItem(notesLimitKey) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+async function requestNotes(input) {
+  const options = input
+    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) }
+    : { cache: "no-store" };
+  const response = await fetch("/api/notes", options);
+  if (!response.headers.get("content-type")?.includes("application/json")) {
+    throw new Error("API Notes tidak tersedia di server ini.");
+  }
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error ?? "Layanan catatan sedang tidak tersedia.");
+  return data;
+}
+function showNote(entry, note) {
+  const { panel, task } = entry;
+  const title = note?.name ?? apps[0].title;
+  panel.dataset.noteId = note?.id ?? "";
+  const editor = panel.querySelector("textarea");
+  editor.value = note?.text ?? "";
+  editor.readOnly = note?.editable === false;
+  panel.querySelector(".notes-dropdown button:last-child").disabled = editor.readOnly;
+  panel.querySelector(".note-status").textContent = "";
+  panel.querySelector(".window-title").textContent = title;
+  panel.setAttribute("aria-label", title);
+  task.textContent = title;
+}
+function setupNotes(panel) {
+  const editor = panel.querySelector("textarea");
+  const file = panel.querySelector(".notes-file");
+  const [newNote, save] = file.querySelectorAll("button");
+  const status = document.createElement("p");
+  status.className = "note-status";
+  status.setAttribute("role", "status");
+  editor.after(status);
+  panel.dataset.noteId = "";
+  newNote.onclick = () => {
+    panel.dataset.noteId = "";
+    file.open = false;
+    showNote(windows.get("Notes"), null);
+    editor.focus();
+  };
+  save.onclick = async () => {
+    file.open = false;
+    file.querySelector("summary").focus();
+    if (!editor.value.trim()) {
+      status.textContent = "Tulis sesuatu sebelum menyimpan.";
+      return;
+    }
+    if (editor.readOnly || save.disabled) return;
+    save.disabled = true;
+    const noteId = panel.dataset.noteId;
+    const text = editor.value;
+    try {
+      const result = await requestNotes({
+        action: noteId ? "edit" : "create",
+        id: noteId,
+        text,
+        unlimited: notesDevelopment && !notesLimitEnabled()
+      });
+      if (panel.isConnected && panel.dataset.noteId === noteId && editor.value === text) {
+        showNote(windows.get("Notes"), result.note);
+        status.textContent = result.unchanged ? "Tidak ada perubahan untuk disimpan." : "Disimpan di Files → Notes.";
+      }
+      window.dispatchEvent(new Event("nyan-notes-saved"));
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      save.disabled = editor.readOnly;
+    }
+  };
+  panel.addEventListener("focusout", event => {
+    if (file.open && !file.contains(event.relatedTarget)) file.open = false;
+  });
+  file.addEventListener("keydown", event => {
+    if (event.key === "Escape" && file.open) {
+      file.open = false;
+      file.querySelector("summary").focus();
+    }
+  });
+}
 
 function activate(entry) {
   active = entry;
@@ -38,6 +128,8 @@ function activate(entry) {
     item.task.setAttribute("aria-pressed", String(item === entry));
   }
   if (entry) {
+    const notesLimit = entry.panel.querySelector("#notes-limit");
+    if (notesLimit) notesLimit.checked = notesLimitEnabled();
     entry.panel.hidden = false;
     entry.panel.style.zIndex = ++stack;
   }
@@ -59,6 +151,182 @@ function position(panel, x, y) {
   panel.style.top = Math.max(0, Math.min(y, desktop.clientHeight - panel.offsetHeight)) + "px";
 }
 
+function renderFiles(content) {
+  const gallery = document.createElement("div");
+  gallery.className = "files-grid";
+  const detail = document.createElement("article");
+  detail.className = "project-detail";
+  detail.hidden = true;
+  const root = document.createElement("div");
+  root.className = "files-grid";
+  root.innerHTML = '<button type="button" class="project-folder"><span class="folder-preview folder-category" aria-hidden="true"><span class="app-icon files"></span></span>Projects</button><button type="button" class="project-folder"><span class="folder-preview folder-category" aria-hidden="true"><span class="app-icon notes"></span></span>Notes</button>';
+  const [projectsFolder, notesFolder] = root.querySelectorAll("button");
+  const toolbar = document.createElement("div");
+  toolbar.className = "files-toolbar";
+  toolbar.innerHTML = '<button type="button">← Files</button>';
+  toolbar.hidden = true;
+  const notesView = document.createElement("section");
+  notesView.className = "project-detail saved-notes";
+  notesView.hidden = true;
+  gallery.hidden = true;
+  content.append(root, toolbar, gallery, notesView, detail);
+
+  function showSection(section, focusTarget) {
+    root.hidden = section !== root;
+    gallery.hidden = section !== gallery;
+    notesView.hidden = section !== notesView;
+    detail.hidden = true;
+    toolbar.hidden = section === root;
+    content.scrollTop = 0;
+    focusTarget.focus({ preventScroll: true });
+  }
+
+  let notesRequest = 0;
+  async function refreshNotes() {
+    notesView.replaceChildren();
+    const request = ++notesRequest;
+    const message = document.createElement("p");
+    message.setAttribute("role", "status");
+    message.textContent = "Memuat catatan…";
+    notesView.append(message);
+    let notes;
+    try {
+      ({ notes } = await requestNotes());
+    } catch (error) {
+      if (request === notesRequest) message.textContent = error.message;
+      return;
+    }
+    if (request !== notesRequest) return;
+    notesView.replaceChildren();
+    if (!notes.length) {
+      const message = document.createElement("p");
+      message.textContent = "Belum ada catatan. Simpan dari Notes → File → Save.";
+      notesView.append(message);
+      return;
+    }
+    for (const note of notes) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "saved-note-file";
+      const icon = document.createElement("span");
+      icon.className = "app-icon notes";
+      icon.setAttribute("aria-hidden", "true");
+      item.append(icon, document.createTextNode(note.name));
+      item.onclick = () => {
+        showNote(openApp(apps[0]), note);
+      };
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "saved-note-remove";
+      remove.textContent = "Hapus";
+      remove.setAttribute("aria-label", "Hapus " + note.name);
+      remove.onclick = async () => {
+        remove.disabled = true;
+        try {
+          await requestNotes({ action: "delete", id: note.id });
+          await refreshNotes();
+          (notesView.querySelector(".saved-note-file") ?? rootBack).focus();
+        } catch (failure) {
+          let error = notesView.querySelector(".note-delete-error");
+          if (!error) {
+            error = document.createElement("p");
+            error.className = "note-delete-error";
+            error.setAttribute("role", "status");
+            notesView.prepend(error);
+          }
+          error.textContent = failure.message;
+          remove.disabled = false;
+        }
+      };
+      const row = document.createElement("div");
+      row.className = "saved-note-row";
+      row.append(item);
+      if (note.editable) row.append(remove);
+      notesView.append(row);
+    }
+  }
+
+  const rootBack = toolbar.querySelector("button");
+  let loadingProjects = false;
+  let projectsLoaded = false;
+  projectsFolder.onclick = async () => {
+    showSection(gallery, rootBack);
+    if (loadingProjects || projectsLoaded) return;
+    loadingProjects = true;
+    const message = document.createElement("p");
+    message.setAttribute("role", "status");
+    message.textContent = "Memuat proyek…";
+    gallery.replaceChildren(message);
+    try {
+      const response = await fetch("projects.json");
+      if (!response.ok) throw new Error("Projects request failed");
+      const projects = await response.json();
+      if (!Array.isArray(projects)) throw new Error("Invalid project list");
+      gallery.replaceChildren();
+      renderProjects(projects);
+      projectsLoaded = true;
+    } catch {
+      message.textContent = "Proyek gagal dimuat. Kembali ke Files lalu buka Projects lagi untuk mencoba ulang.";
+      gallery.replaceChildren(message);
+    } finally {
+      loadingProjects = false;
+    }
+  };
+  notesFolder.onclick = () => {
+    refreshNotes();
+    showSection(notesView, rootBack);
+  };
+  rootBack.onclick = () => showSection(root, notesView.hidden ? projectsFolder : notesFolder);
+  content.refreshSavedNotes = () => {
+    if (!notesView.hidden) refreshNotes();
+  };
+
+  function renderProjects(projects) {
+    for (const project of projects) {
+      const folder = document.createElement("button");
+      folder.type = "button";
+      folder.className = "project-folder";
+      folder.innerHTML = '<span class="folder-preview"><img alt="" loading="lazy"></span><span class="folder-name"></span>';
+      folder.querySelector("img").src = project.image;
+      folder.querySelector(".folder-name").textContent = project.name;
+      folder.onclick = () => {
+        const previousScroll = content.scrollTop;
+        detail.innerHTML = '<button class="projects-back" type="button">← Kembali ke folder</button><h2></h2><img class="project-cover"><p></p><ul class="project-tech" aria-label="Teknologi"></ul><a class="project-repo" hidden>Lihat repositori GitHub</a>';
+        detail.querySelector("h2").textContent = project.name;
+        const cover = detail.querySelector("img");
+        cover.src = project.image;
+        cover.alt = "Tangkapan layar " + project.name;
+        detail.querySelector("p").textContent = project.description;
+        const tech = detail.querySelector("ul");
+        for (const name of project.tech) {
+          const tag = document.createElement("li");
+          tag.textContent = name;
+          tech.append(tag);
+        }
+        const repository = detail.querySelector("a");
+        if (project.repository) {
+          repository.href = project.repository;
+          repository.hidden = false;
+        }
+        const back = detail.querySelector("button");
+        back.onclick = () => {
+          detail.hidden = true;
+          gallery.hidden = false;
+          toolbar.hidden = false;
+          folder.focus({ preventScroll: true });
+          content.scrollTop = previousScroll;
+        };
+        gallery.hidden = true;
+        toolbar.hidden = true;
+        detail.hidden = false;
+        content.scrollTop = 0;
+        back.focus({ preventScroll: true });
+      };
+      gallery.append(folder);
+    }
+  }
+}
+
 function openApp(app, moveFocus = true) {
   let entry = windows.get(app.name);
   if (!entry) {
@@ -68,9 +336,14 @@ function openApp(app, moveFocus = true) {
     panel.tabIndex = -1;
     panel.setAttribute("aria-label", title);
     const menu = app.menu
-      ? `<div class="notes-menu" role="group" aria-label="Notes menu">${app.menu.map(label => `<button type="button" aria-disabled="true" tabindex="-1"><u>${label[0]}</u>${label.slice(1)}</button>`).join("")}</div>`
+      ? `<div class="notes-menu" role="group" aria-label="Notes menu">${app.menu.map(label => label === "File" ? `<details class="notes-file"><summary><u>F</u>ile</summary><div class="notes-dropdown"><button type="button">New</button><button type="button">Save</button></div></details>` : `<button type="button" aria-disabled="true" tabindex="-1"><u>${label[0]}</u>${label.slice(1)}</button>`).join("")}</div>`
       : "";
-    panel.innerHTML = `<header class="titlebar"><h1><span class="app-icon ${app.icon}" aria-hidden="true"></span>${title}</h1><button aria-label="Minimalkan ${app.name}">−</button><button aria-label="Tutup ${app.name}">×</button></header>${menu}<div class="content">${app.content}</div>`;
+    panel.innerHTML = `<header class="titlebar"><h1><span class="app-icon ${app.icon}" aria-hidden="true"></span><span class="window-title">${title}</span></h1><button aria-label="Minimalkan ${app.name}">−</button><button aria-label="Tutup ${app.name}">×</button></header>${menu}<div class="content">${app.content}</div>`;
+    if (app.name === "Files") {
+      panel.classList.add("files-window");
+      renderFiles(panel.querySelector(".content"));
+    }
+    if (app.name === "Notes") setupNotes(panel);
     desktop.append(panel);
     const task = document.createElement("button");
     task.textContent = title;
@@ -102,12 +375,26 @@ function openApp(app, moveFocus = true) {
     panel.querySelector("input[type=color]")?.addEventListener("input", event => {
       document.body.style.setProperty("--wallpaper-tint", event.target.value);
     });
+    const notesLimit = panel.querySelector("#notes-limit");
+    if (notesLimit && !notesDevelopment) notesLimit.closest(".settings-note-limit").hidden = true;
+    if (notesLimit && notesDevelopment) {
+      notesLimit.checked = notesLimitEnabled();
+      notesLimit.onchange = () => {
+        try {
+          localStorage.setItem(notesLimitKey, notesLimit.checked ? "on" : "off");
+        } catch {
+          notesLimit.checked = notesLimitEnabled();
+          alert("Pengaturan gagal disimpan di browser ini.");
+        }
+      };
+    }
     windows.set(app.name, entry);
     const offset = (windows.size - 1) * 26;
     position(panel, innerWidth <= 620 ? 15 : 130 + offset, innerWidth <= 620 ? 94 : Math.round(desktop.clientHeight * 0.14) + offset);
   }
   activate(entry);
   if (moveFocus) entry.panel.focus();
+  return entry;
 }
 
 function showMenu(show) {
@@ -153,4 +440,8 @@ function updateClock() {
 }
 updateClock();
 setInterval(updateClock, 1000);
+function refreshOpenNotes() {
+  windows.get("Files")?.panel.querySelector(".content").refreshSavedNotes();
+}
+window.addEventListener("nyan-notes-saved", refreshOpenNotes);
 openApp(apps[0], false);
