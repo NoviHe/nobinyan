@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+const quotaWindowMs = 3 * 60 * 60 * 1000;
 const empty = () => ({ notes: [], quotas: {}, sequence: 0 });
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit"
@@ -12,7 +13,7 @@ function publicNote({ owner, ...note }, visitor) {
 function update(state, input, visitor, bypass) {
   if (!input || typeof input !== "object") return [400, { error: "Permintaan tidak valid." }];
   const { id, text, action } = input;
-  const index = state.notes.findIndex(note => note.id === id);
+  const index = action === "create" ? -1 : state.notes.findIndex(note => note.id === id);
   const existing = state.notes[index];
   if (action !== "create") {
     if (!existing) return [404, { error: "File sudah tidak tersedia." }];
@@ -28,25 +29,28 @@ function update(state, input, visitor, bypass) {
   if (existing?.text === text) return [200, { note: publicNote(existing, visitor), unchanged: true }];
   const now = Date.now();
   const [day, month] = dateFormat.format(now).split("/");
-  const today = dateFormat.format(now);
-  if (state.day !== today) {
-    state.day = today;
-    state.quotas = {};
+  for (const [key, quota] of Object.entries(state.quotas)) {
+    if (!(quota.expiresAt > now)) delete state.quotas[key];
   }
-  const quota = state.quotas[visitor] ??= { create: 0, edit: 0 };
-  if (!bypass && quota[action] >= (action === "create" ? 1 : 2)) {
-    return [429, { error: action === "create"
-      ? "Batas 1 catatan baru hari ini sudah tercapai."
-      : "Batas 2 edit hari ini sudah tercapai." }];
+  if (!bypass) {
+    const quota = state.quotas[visitor] ??= { create: 0, edit: 0, expiresAt: now + quotaWindowMs };
+    if (quota[action] >= (action === "create" ? 1 : 2)) {
+      return [429, { error: action === "create"
+        ? "Jatah 1 catatan baru per 3 jam sudah terpakai."
+        : "Jatah 2 edit per 3 jam sudah terpakai." }];
+    }
+    quota[action]++;
   }
-  if (!bypass) quota[action]++;
   if (existing) {
     existing.text = text;
     return [200, { note: publicNote(existing, visitor) }];
   }
-  const timestamp = state.sequence = Math.max(now, state.sequence + 1);
+  let timestamp = Math.max(now, state.sequence + 1);
+  const filename = time => `from_anonymous_${day}${month}_${String(time % 10000).padStart(4, "0")}.txt`;
+  while (state.notes.some(note => note.name === filename(timestamp))) timestamp++;
+  state.sequence = timestamp;
   const note = { id: randomUUID(), owner: visitor, timestamp, text,
-    name: `from_anonymous_${day}${month}_${timestamp}.txt` };
+    name: filename(timestamp) };
   state.notes = [note, ...state.notes].slice(0, 10);
   return [201, { note: publicNote(note, visitor) }];
 }

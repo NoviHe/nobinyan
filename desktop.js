@@ -8,7 +8,7 @@ const clock = document.querySelector("#clock");
 const apps = [
   { name: "Notes", title: "Untitled - Notes", icon: "notes", menu: ["File", "Edit", "Search", "Help"], content: "<textarea aria-label='Isi catatan' maxlength='500'>Nyan! Selamat datang di Nyandows98.\n\nAku NoviHe. Ini desktop kecilku di internet. Kalau baru mampir, buka Start → My Profile untuk kenalan, atau tulis sesuatu di Notes ini.</textarea>" },
   { name: "Files", icon: "files", content: "" },
-  { name: "Settings", icon: "settings", content: "<h2>Warna desktop</h2><label>Pilih warna latar <input type='color' value='#f8e4ed' aria-label='Warna latar desktop'></label><div class='settings-note-limit'><label><input type='checkbox' id='notes-limit' checked aria-describedby='notes-limit-description'> Batas harian Notes</label><p id='notes-limit-description'>1 catatan baru dan 2 edit per hari di browser ini.</p></div>" },
+  { name: "Settings", icon: "settings", content: "<h2>Warna desktop</h2><label>Pilih warna latar <input type='color' value='#f8e4ed' aria-label='Warna latar desktop'></label><div class='settings-note-limit'><label><input type='checkbox' id='notes-limit' checked aria-describedby='notes-limit-description'> Batas Notes</label><p id='notes-limit-description'>1 catatan baru dan 2 edit per 3 jam di browser ini.</p></div>" },
   { name: "About", icon: "about", content: "<h2>Nyan Desktop</h2><p>Desktop kecil bertema kucing. Buka Notes untuk menulis atau Settings untuk mengganti warna latar.</p>" }
 ];
 const profile = {
@@ -182,21 +182,35 @@ function renderFiles(content) {
   }
 
   let notesRequest = 0;
-  async function refreshNotes() {
-    notesView.replaceChildren();
+  let notesLoading = false;
+  let renderedNotes;
+  async function refreshNotes({ background = false } = {}) {
+    if (background && notesLoading) return;
     const request = ++notesRequest;
-    const message = document.createElement("p");
-    message.setAttribute("role", "status");
-    message.textContent = "Memuat catatan…";
-    notesView.append(message);
+    notesLoading = true;
     let notes;
     try {
       ({ notes } = await requestNotes());
     } catch (error) {
-      if (request === notesRequest) message.textContent = error.message;
+      if (request !== notesRequest || renderedNotes !== undefined) return;
+      const message = document.createElement("p");
+      message.setAttribute("role", "status");
+      message.textContent = error.message;
+      notesView.replaceChildren(message);
       return;
+    } finally {
+      if (request === notesRequest) notesLoading = false;
     }
-    if (request !== notesRequest) return;
+    if (request !== notesRequest || !content.isConnected) return;
+    const snapshot = JSON.stringify(notes);
+    if (snapshot === renderedNotes) return;
+    renderedNotes = snapshot;
+
+    const focusedButton = notesView.contains(document.activeElement) ? document.activeElement : null;
+    const focusedNote = focusedButton?.closest(".saved-note-row")?.dataset.noteId;
+    const focusedAction = focusedButton?.classList.contains("saved-note-remove")
+      ? ".saved-note-remove"
+      : ".saved-note-file";
     notesView.replaceChildren();
     if (!notes.length) {
       const message = document.createElement("p");
@@ -204,6 +218,7 @@ function renderFiles(content) {
       notesView.append(message);
       return;
     }
+    let nextFocus;
     for (const note of notes) {
       const item = document.createElement("button");
       item.type = "button";
@@ -240,10 +255,13 @@ function renderFiles(content) {
       };
       const row = document.createElement("div");
       row.className = "saved-note-row";
+      row.dataset.noteId = note.id;
       row.append(item);
       if (note.editable) row.append(remove);
       notesView.append(row);
+      if (note.id === focusedNote) nextFocus = row.querySelector(focusedAction);
     }
+    if (focusedButton) (nextFocus ?? rootBack).focus({ preventScroll: true });
   }
 
   const rootBack = toolbar.querySelector("button");
@@ -277,10 +295,9 @@ function renderFiles(content) {
     showSection(notesView, rootBack);
   };
   rootBack.onclick = () => showSection(root, notesView.hidden ? projectsFolder : notesFolder);
-  content.refreshSavedNotes = () => {
-    if (!notesView.hidden) refreshNotes();
+  content.refreshSavedNotes = options => {
+    if (!notesView.hidden) return refreshNotes(options);
   };
-
   function renderProjects(projects) {
     for (const project of projects) {
       const folder = document.createElement("button");
@@ -440,8 +457,13 @@ function updateClock() {
 }
 updateClock();
 setInterval(updateClock, 1000);
-function refreshOpenNotes() {
-  windows.get("Files")?.panel.querySelector(".content").refreshSavedNotes();
+function refreshOpenNotes(options) {
+  const panel = windows.get("Files")?.panel;
+  if (panel && !panel.hidden && !document.hidden) {
+    panel.querySelector(".content").refreshSavedNotes(options);
+  }
 }
-window.addEventListener("nyan-notes-saved", refreshOpenNotes);
+window.addEventListener("nyan-notes-saved", () => refreshOpenNotes());
+document.addEventListener("visibilitychange", () => refreshOpenNotes({ background: true }));
+setInterval(() => refreshOpenNotes({ background: true }), 15000);
 openApp(apps[0], false);
