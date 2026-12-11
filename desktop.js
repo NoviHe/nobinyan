@@ -14,7 +14,18 @@ const apps = [
 const profile = {
   name: "My Profile",
   icon: "profile",
-  content: "<h2>My Profile</h2><p>Selamat datang di Nyandows98.</p>"
+  content: `<div class="profile-card">
+    <div class="profile-identity">
+      <img src="plenger.gif" alt="Kucing plenger" width="72" height="72">
+      <div><h2>NoviHe</h2><span>(@herlambang.saja)</span></div>
+    </div>
+    <ul class="profile-info">
+      <li><span aria-hidden="true">✉</span><a href="mailto:claywhoami6@gmail.com">claywhoami6@gmail.com</a></li>
+      <li><span aria-hidden="true">⌖</span>/home/earth</li>
+      <li><span aria-hidden="true">▣</span>vibecoder</li>
+    </ul>
+    <a class="profile-link" href="https://novihe.my.id">Visit Profile</a>
+  </div>`
 };
 const windows = new Map();
 let stack = 0;
