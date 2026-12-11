@@ -8,15 +8,17 @@
   --pink: #f8deeb;
   --lilac: #eadff7;
   --shadow: #60476e29;
+  --taskbar-height: 40px;
 }
 * { box-sizing: border-box; }
 body {
   margin: 0;
   color: var(--ink);
   background: radial-gradient(circle at 75% 38%, #fff4de 0, transparent 30%),
-    linear-gradient(140deg, #fae7ed, #eee5fa 58%, #f9e8ef);
+    linear-gradient(140deg, var(--wallpaper-tint, #f8e4ed), #eee5fa 58%, #f9e8ef);
 }
-button, textarea { font: inherit; }
+button, .notes-menu + .content { padding: 5px; }
+textarea { font: inherit; }
 button {
   cursor: pointer;
   color: inherit;
@@ -26,7 +28,7 @@ button {
 }
 button:hover { background: #fbe6ef; }
 button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid #825491; outline-offset: 2px; }
-#desktop { height: calc(100dvh - 60px); position: relative; overflow: hidden; isolation: isolate; }
+#desktop { height: calc(100dvh - var(--taskbar-height)); position: relative; overflow: hidden; isolation: isolate; }
 #desktop::before {
   content: "";
   position: absolute;
@@ -36,7 +38,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
   opacity: .7;
   pointer-events: none;
 }
-#shortcuts { padding: 22px 12px; display: grid; gap: 14px; width: 114px; }
+#shortcuts { padding: 28px 13px; display: grid; gap: 17px; width: 118px; }
 .shortcut {
   display: grid;
   justify-items: center;
@@ -70,7 +72,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
   width: min(540px, calc(100% - 30px));
   max-height: calc(100% - 20px);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 22px;
   overflow: hidden;
   background: var(--paper);
   box-shadow: 0 12px 30px var(--shadow), 0 3px 0 #af8ab636;
@@ -90,10 +92,11 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
 .window.active .titlebar { background: linear-gradient(100deg, var(--pink), var(--lilac)); }
 .titlebar h1 { font-size: 1rem; margin: 0 auto 0 8px; }
 .titlebar button { min-width: 34px; min-height: 32px; }
-.content { padding: 18px; overflow: auto; }
+.content { padding: clamp(16px, 3vw, 26px); overflow: auto; }
 .content h2 { font-size: 1.25rem; margin: 0 0 .65rem; }
 .content p { margin: 0 0 1rem; color: var(--muted); }
 .content button { padding: .3rem .65rem; }
+.notes-menu + .content { padding: 5px; }
 textarea {
   display: block;
   width: 100%;
@@ -101,22 +104,36 @@ textarea {
   resize: vertical;
   background: #fff3f8;
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: 0 0 11px 11px;
   color: inherit;
-  padding: 12px;
+  padding: 6px 8px;
 }
 #taskbar {
   position: fixed;
   z-index: 9000;
   inset: auto 0 0;
-  height: 60px;
+  height: var(--taskbar-height);
   display: flex;
   gap: 8px;
-  padding: 8px 12px;
-  background: #fcf3fb;
+  padding: 4px 8px;
+  background: #fff8fcee; backdrop-filter: blur(12px);
   border-top: 1px solid var(--line);
 }
-#start { display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--pink); font-weight: 700; }
+#start {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border-color: #bd8da9;
+  background: linear-gradient(#fff1f8, #f3cddd);
+  box-shadow: inset 0 1px #fff, 0 1px 1px #774b693b;
+  font-weight: 700;
+}
+#start:hover { background: linear-gradient(#fff7fb, #f6d8e6); }
+#start[aria-expanded=true] {
+  background: #f5d7e5;
+  box-shadow: inset 0 1px 3px #9d6a8960;
+}
 .cat-icon {
   width: 19px;
   height: 17px;
@@ -134,30 +151,86 @@ textarea {
   padding-top: 4px;
 }
 #tasks { display: flex; gap: 5px; min-width: 0; flex: 1; overflow: auto; }
-#tasks button { white-space: nowrap; padding-inline: 10px; }
-#tasks button[aria-pressed=true] { background: var(--lilac); }
-#clock { align-self: center; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+#tasks button { white-space: nowrap; padding-inline: 10px; background: #fffafd; }
+#tasks button:hover { background: #f1e9fb; }
+#tasks button[aria-pressed=true] {
+  border-color: #a58bb8;
+  background: #e6d8f2;
+  box-shadow: inset 0 1px 3px #77628947;
+  font-weight: 650;
+}
+#clock {
+  display: grid;
+  place-items: center;
+  min-width: 66px;
+  padding-inline: 7px;
+  border: 1px solid #c1aecb;
+  border-radius: 6px;
+  background: #efe5f2;
+  box-shadow: inset 0 1px 3px #7d5f8c40, 0 1px #fff;
+  color: var(--ink);
+  white-space: nowrap;
+  font: 600 .875rem/1 Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
 #launcher {
   position: fixed;
-  bottom: 68px;
-  left: 12px;
+  bottom: calc(var(--taskbar-height) + 5px);
+  left: 8px;
   z-index: 10000;
   display: grid;
-  width: 215px;
-  margin: 0;
-  padding: 10px;
-  gap: 6px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: 0 8px 20px var(--shadow);
+  grid-template-columns: 34px 1fr;
+  width: min(224px, calc(100% - 16px));
+  border: 1px solid #b598be;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fbf1f8;
+  box-shadow: 0 6px 16px var(--shadow);
 }
-#launcher button { text-align: left; padding: 6px 9px; }
+.launcher-brand {
+  display: flex;
+  align-items: center;
+  padding: 10px 6px;
+  color: #fff8fd;
+  background: linear-gradient(#996ead, #6f4c87);
+  font: 700 1rem/1.2 Consolas, monospace;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+#launcher-items { margin: 0; padding: 5px; list-style: none; }
+#launcher-items button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  text-align: left;
+}
+#launcher-items button:hover, #launcher-items button:focus-visible {
+  border-color: #c6a9d1;
+  background: #eadaf2;
+  outline-offset: -2px;
+}
+#launcher-items .app-icon { width: 18px; height: 17px; flex-shrink: 0; }
+.launcher-profile { border-top: 1px solid #c6adcd; margin-top: 4px; padding-top: 4px; }
+.app-icon.profile {
+  --icon-fill: #d99cc1;
+  --icon-shade: #9c618d;
+  --icon-detail: #fff0f8;
+  --icon-shape: polygon(30% 11%, 43% 3%, 57% 3%, 70% 11%, 72% 34%, 62% 48%, 85% 58%, 96% 74%, 96% 94%, 4% 94%, 4% 74%, 15% 58%, 38% 48%, 28% 34%);
+  --icon-facet: polygon(57% 3%, 70% 11%, 72% 34%, 62% 48%, 85% 58%, 96% 74%, 96% 94%, 64% 94%, 65% 67%, 51% 49%, 57% 30%);
+  --icon-mark: polygon(39% 54%, 50% 63%, 61% 54%, 63% 61%, 50% 75%, 37% 61%);
+}
 @media (max-width: 620px) {
   #shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); width: auto; gap: 4px; padding: 8px; }
   .shortcut { font-size: .8rem; }
   .glyph { width: 39px; height: 39px; font-size: 21px; }
 }
+
 
 .wallcat {
   position: absolute;
@@ -176,4 +249,75 @@ textarea {
 .wallcat span { margin-top: 19%; font-size: clamp(1rem, 3vw, 2.15rem); letter-spacing: .12em; }
 @media (max-width: 620px) {
   .wallcat { top: auto; right: 10%; bottom: 8%; }
+}
+
+.app-icon {
+  position: relative;
+  display: inline-block;
+  width: 28px;
+  height: 27px;
+  background: var(--icon-fill);
+  clip-path: var(--icon-shape);
+}
+.app-icon::before, .app-icon::after { content: ""; position: absolute; inset: 0; }
+.app-icon::before { background: var(--icon-shade); clip-path: var(--icon-facet); }
+.app-icon::after { background: var(--icon-detail); clip-path: var(--icon-mark); }
+.app-icon.notes {
+  --icon-fill: #f3a8c0;
+  --icon-shade: #c46990;
+  --icon-detail: #fff4f8;
+  --icon-shape: polygon(19% 3%, 66% 3%, 89% 24%, 89% 96%, 19% 96%, 9% 85%, 9% 14%);
+  --icon-facet: polygon(66% 3%, 89% 24%, 65% 29%);
+  --icon-mark: polygon(28% 47%, 72% 47%, 72% 54%, 34% 54%, 34% 64%, 68% 64%, 68% 71%, 34% 71%, 34% 81%, 61% 81%, 61% 88%, 28% 88%);
+}
+.app-icon.files {
+  --icon-fill: #f5c06f;
+  --icon-shade: #c98536;
+  --icon-detail: #fff1cb;
+  --icon-shape: polygon(5% 20%, 13% 13%, 42% 13%, 53% 27%, 92% 27%, 98% 36%, 85% 89%, 14% 89%, 5% 80%);
+  --icon-facet: polygon(5% 20%, 13% 13%, 42% 13%, 53% 27%, 92% 27%, 98% 36%, 24% 43%, 14% 89%, 5% 80%);
+  --icon-mark: polygon(29% 49%, 86% 44%, 84% 51%, 28% 56%);
+}
+.app-icon.settings {
+  --icon-fill: #8bbfa2;
+  --icon-shade: #518b73;
+  --icon-detail: #e9f8ed;
+  --icon-shape: polygon(42% 3%, 59% 3%, 65% 18%, 82% 16%, 92% 28%, 86% 45%, 98% 52%, 94% 66%, 78% 71%, 77% 88%, 62% 96%, 50% 87%, 37% 96%, 23% 88%, 22% 72%, 6% 66%, 2% 52%, 14% 43%, 9% 28%, 19% 16%, 36% 18%);
+  --icon-facet: polygon(50% 3%, 65% 18%, 82% 16%, 92% 28%, 86% 45%, 98% 52%, 94% 66%, 78% 71%, 77% 88%, 62% 96%, 50% 87%, 70% 51%);
+  --icon-mark: polygon(50% 30%, 66% 36%, 72% 51%, 65% 65%, 50% 71%, 35% 65%, 28% 51%, 35% 36%);
+}
+.app-icon.about {
+  --icon-fill: #b29add;
+  --icon-shade: #8061ac;
+  --icon-detail: #fbf3ff;
+  --icon-shape: polygon(29% 6%, 71% 6%, 94% 29%, 94% 71%, 71% 94%, 29% 94%, 6% 71%, 6% 29%);
+  --icon-facet: polygon(71% 6%, 94% 29%, 94% 71%, 71% 94%, 29% 94%, 66% 71%, 79% 48%);
+  --icon-mark: polygon(43% 21%, 57% 21%, 57% 33%, 43% 33%, 43% 46%, 57% 46%, 57% 78%, 43% 78%);
+}
+.titlebar h1 { display: flex; align-items: center; gap: 6px; }
+.titlebar .app-icon { width: 17px; height: 16px; }
+@media (max-width: 620px) {
+  .glyph .app-icon { width: 24px; height: 23px; }
+}
+
+.notes-menu {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 3px 9px;
+  border-bottom: 1px solid var(--line);
+  background: #fcf0f7;
+}
+.notes-menu button[aria-disabled="true"] {
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  font-size: .875rem;
+  cursor: not-allowed;
+}
+.notes-menu button[aria-disabled="true"]:hover {
+  border-color: #dbc8de;
+  background: #eee2ef;
+  color: #6b5d70;
 }

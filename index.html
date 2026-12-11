@@ -9,9 +9,13 @@
 </head>
 <body>
 <main id="desktop" aria-label="Desktop">
-<div class="wallcat" aria-hidden="true"><span>• ᴗ •</span></div><nav id="shortcuts" aria-label="Pintasan desktop"></nav>
+<div class="wallcat" aria-hidden="true"><span>• ᴗ •</span></div>
+<nav id="shortcuts" aria-label="Pintasan desktop"></nav>
 </main>
-<menu id="launcher" hidden aria-label="Menu aplikasi"></menu>
+<div id="launcher" hidden>
+  <span class="launcher-brand">Nyandows98</span>
+  <menu id="launcher-items" aria-label="Menu aplikasi"></menu>
+</div>
 <footer id="taskbar">
 <button id="start" aria-controls="launcher" aria-expanded="false"><span class="cat-icon" aria-hidden="true"></span> Start</button>
 <div id="tasks" aria-label="Jendela terbuka"></div>
@@ -19,5 +23,3 @@
 </footer>
 </body>
 </html>
-
-
