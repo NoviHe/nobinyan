@@ -350,7 +350,7 @@ textarea {
   border-radius: 6px;
   background: var(--lilac);
 }
-.profile-info li > span { flex: 0 0 1.1em; text-align: center; font-weight: 700; }
+.profile-icon { width: 18px; height: 18px; flex: 0 0 18px; }
 .profile-info a { color: inherit; overflow-wrap: anywhere; }
 .profile-link {
   display: block;
