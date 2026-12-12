@@ -1,15 +1,17 @@
 const isBrowser = typeof window !== "undefined";
 
+const PRODUCTION_API_BASE = "https://api.movcuan.biz.id";
+
 function resolveBase() {
   if (!isBrowser) {
-    return process.env.SITE_API_BASE ?? "https://api.nobinyan.my.id";
+    return process.env.SITE_API_BASE ?? PRODUCTION_API_BASE;
   }
 
   if (["127.0.0.1", "localhost"].includes(location.hostname)) {
     return window.NYAN_API_BASE ?? "http://127.0.0.1:8000";
   }
 
-  return "https://api.nobinyan.my.id";
+  return window.NYAN_API_BASE ?? PRODUCTION_API_BASE;
 }
 
 export const API_BASE = resolveBase();
