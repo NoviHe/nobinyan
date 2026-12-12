@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { loadPosts, loadPost, loadProjects } from "./apps/api.js";
-import { renderBlogList, renderBlogPost } from "./apps/blog.js";
+import { renderBlogList } from "./apps/blog.js";
 
 const origin = "https://nobinyan.my.id";
 const templateFile = new URL("index.html", import.meta.url);
