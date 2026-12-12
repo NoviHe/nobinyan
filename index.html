@@ -6,6 +6,12 @@
 <!-- site-head -->
 <link rel="icon" type="image/svg+xml" href="/assets/media/nyandows98.svg">
 <script>
+  document.documentElement.classList.add("desktop-booting");
+  window.addEventListener("load", () => {
+    if (!document.body.classList.contains("desktop-ready")) {
+      document.documentElement.classList.remove("desktop-booting");
+    }
+  }, { once: true });
   if (["127.0.0.1", "localhost"].includes(location.hostname) && location.port === "8765") {
     const preview = new URL("/", location.href);
     preview.port = "8766";

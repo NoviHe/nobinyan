@@ -515,6 +515,8 @@ textarea {
   padding: 24px;
   background: radial-gradient(ellipse at 50% 38%, #fff4e8, transparent 52%),
     linear-gradient(145deg, #f8e3ee, #eadef7);
+}
+.desktop-ready .boot-screen {
   animation: boot-dismiss 1s steps(1, end) forwards;
 }
 .boot-content {
@@ -783,7 +785,9 @@ textarea {
 }
 .classic-project-back { display: block; margin-top: 14px; color: #63447d; }
 
-body:not(.desktop-ready) :is(#desktop, #taskbar, #launcher, .boot-screen),
+.desktop-booting .static-page,
+html:not(.desktop-booting) body:not(.desktop-ready) .boot-screen,
+body:not(.desktop-ready) :is(#desktop, #taskbar, #launcher),
 body.desktop-ready .static-page { display: none; }
 .static-page {
   width: min(800px, calc(100% - 30px));

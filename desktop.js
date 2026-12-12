@@ -186,9 +186,9 @@ function refreshOpenNotes(options) {
 window.addEventListener("nyan-notes-saved", () => refreshOpenNotes());
 document.addEventListener("visibilitychange", () => refreshOpenNotes({ background: true }));
 setInterval(() => refreshOpenNotes({ background: true }), 15000);
-document.body.classList.add("desktop-ready");
 if (isNyanfoxRoute()) openApp(nyanfox, false);
 else openApp(notes, false);
+document.body.classList.add("desktop-ready");
 trackVisit();
 window.addEventListener("popstate", () => {
   const browser = windows.get("Nyanfox");
