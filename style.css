@@ -627,6 +627,44 @@ textarea {
 .calculator-keys [data-key="="] { grid-row: span 2; background: var(--pink); }
 .calculator-keys [data-key="0"] { grid-column: span 2; }
 
+.app-icon.terminal {
+  display: inline-grid;
+  place-items: center;
+  background: #000;
+  color: #8ae234;
+  font: bold 11px Consolas, monospace;
+}
+.app-icon.terminal::before { content: ">_"; }
+.terminal-window { width: min(480px, calc(100% - 30px)); }
+.terminal-window .window-surface { padding: 0; }
+.terminal-shell {
+  height: min(260px, 45vh);
+  overflow: auto;
+  background: #000;
+  color: #e5e5e5;
+  color-scheme: dark;
+  font: 14px/1.45 Consolas, "Courier New", monospace;
+  padding: 10px 12px;
+}
+.terminal-output {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.terminal-prompt { color: #8ae234; }
+.terminal-form { display: flex; align-items: baseline; gap: 1ch; }
+.terminal-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  caret-color: #8ae234;
+  font: inherit;
+  border: 0;
+  border-radius: 0;
+}
+.terminal-form input:focus { outline: none; }
+
 .app-icon.nyanfox { background: url("assets/media/nyanfox.svg") center / contain no-repeat; }
 .shortcut:nth-child(5) .glyph { background: #ffead9; border-color: #e9c4a8; }
 .window.window-maximized {
@@ -744,3 +782,26 @@ textarea {
   -webkit-line-clamp: 3;
 }
 .classic-project-back { display: block; margin-top: 14px; color: #63447d; }
+
+body:not(.desktop-ready) :is(#desktop, #taskbar, #launcher, .boot-screen),
+body.desktop-ready .static-page { display: none; }
+.static-page {
+  width: min(800px, calc(100% - 30px));
+  margin: 24px auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.static-page a { color: #63447d; }
+.static-page img { width: 100%; height: auto; }
+
+.goonyan-with-results { max-width: 760px; margin-inline: auto; text-align: left; }
+.goonyan-with-results .goonyan-wordmark { font-size: 2.4rem; margin-bottom: 9px; }
+.goonyan-with-results form { justify-items: start; }
+.goonyan-results { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+.goonyan-results .goonyan-result-count { color: var(--muted); font-size: .875rem; margin: 0 0 12px; }
+.goonyan-results .goonyan-result-address { color: #4e664b; font-size: .875rem; margin: 0; }
+.goonyan-results h3 { margin: 2px 0 4px; font-size: 1.18rem; }
+.goonyan-results h3 a { color: #443391; text-decoration: none; }
+.goonyan-results h3 a:hover { text-decoration: underline; }

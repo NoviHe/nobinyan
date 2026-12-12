@@ -1,0 +1,23 @@
+[
+  {
+    "slug": "nyandows98",
+    "title": "Nyandows98, desktop kecil di browser",
+    "category": "Nyandows98",
+    "summary": "Membawa jendela, taskbar, dan menu Start ke sebuah situs pribadi.",
+    "body": "Nyandows98 berawal dari ide membuat situs pribadi yang terasa seperti membuka desktop. Setiap aplikasi punya jendelanya sendiri, dari Notes dan Files sampai Calculator. Nyanfox sekarang jadi tempat membaca catatan pengembangan ini."
+  },
+  {
+    "slug": "di-balik-skoola",
+    "title": "Di balik Skoola",
+    "category": "Proyek",
+    "summary": "Satu sistem sekolah dengan portal publik dan panel akademik.",
+    "body": "Skoola memisahkan kebutuhan calon siswa dari pekerjaan operator sekolah. Portal publik memuat profil, berita, dan pendaftaran. Panel akademik menangani verifikasi pendaftar, kelas, absensi, dan nilai."
+  },
+  {
+    "slug": "notes-bersama",
+    "title": "Membuat Notes yang bisa dibaca bersama",
+    "category": "Catatan teknis",
+    "summary": "Dari teks di browser menjadi daftar catatan publik.",
+    "body": "Catatan yang disimpan dari Notes muncul di Files dan bisa dibaca pengunjung lain. Daftar bersama menyimpan sepuluh catatan terbaru, sementara izin edit dan hapus tetap terikat pada browser pembuat."
+  }
+]

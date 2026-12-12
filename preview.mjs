@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { createNotesHandler } from "./api/notes.js";
+import { renderSitePage, robots, sitemap } from "./site-pages.mjs";
 
 const dataFile = process.env.NYAN_NOTES_FILE ?? join(tmpdir(), "nyandows98-preview-notes.json");
 async function readStore() {
@@ -26,9 +27,9 @@ const notes = createNotesHandler({
 }, { development: true });
 
 const files = new Map([
-  ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/desktop.js", ["desktop.js", "text/javascript; charset=utf-8"]],
   ["/style.css", ["style.css", "text/css; charset=utf-8"]],
+  ["/data/blog.json", ["data/blog.json", "application/json"]],
   ["/data/projects.json", ["data/projects.json", "application/json"]]
 ]);
 createServer(async (incoming, outgoing) => {
@@ -45,9 +46,29 @@ createServer(async (incoming, outgoing) => {
       outgoing.end(Buffer.from(await response.arrayBuffer()));
       return;
     }
+    if (url.pathname === "/sitemap.xml" || url.pathname === "/robots.txt") {
+      const xml = url.pathname === "/sitemap.xml";
+      outgoing.writeHead(200, { "Content-Type": xml ? "application/xml" : "text/plain" }).end(xml ? sitemap : robots);
+      return;
+    }
+    if (/^\/projek(?:\/|$)/.test(url.pathname)) {
+      const destination = url.pathname.replace(/^\/projek/, "/projects").replace(/\/$/, "");
+      outgoing.writeHead(308, { Location: destination + url.search }).end();
+      return;
+    }
+    const canonicalPath = url.pathname.replace(/\/$/, "") || "/";
+    const page = await renderSitePage(canonicalPath);
+    if (page) {
+      if (canonicalPath !== url.pathname) {
+        outgoing.writeHead(308, { Location: canonicalPath + url.search }).end();
+        return;
+      }
+      outgoing.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(page);
+      return;
+    }
     const image = /^\/assets\/media\/(?:projects\/)?[a-z0-9-]+\.(webp|png|gif|svg)$/.exec(url.pathname);
     const module = /^\/apps\/[a-z-]+\.js$/.test(url.pathname);
-    const file = files.get(/^\/(?:blog|projek)(?:\/[a-z0-9-]+)?\/?$/.test(url.pathname) ? "/" : url.pathname)
+    const file = files.get(url.pathname)
       ?? (image ? [url.pathname.slice(1), image[1] === "svg" ? "image/svg+xml" : "image/" + image[1]] : null)
       ?? (module ? [url.pathname.slice(1), "text/javascript; charset=utf-8"] : null);
     if (!file) { outgoing.writeHead(404).end(); return; }

@@ -1,10 +1,12 @@
 import { notes } from "./apps/notes.js";
 import { files } from "./apps/files.js";
 import { calculator } from "./apps/calculator.js";
+import { terminal } from "./apps/terminal.js";
 import { profile } from "./apps/profile.js";
 import { settings } from "./apps/settings.js";
 import { about } from "./apps/about.js";
 import { isNyanfoxRoute, nyanfox, syncNyanfox } from "./apps/nyanfox.js";
+import { trackVisit } from "./apps/api.js";
 
 const desktop = document.querySelector("#desktop");
 const shortcuts = document.querySelector("#shortcuts");
@@ -92,7 +94,7 @@ function openApp(app, moveFocus = true) {
     if (!app.maximized) position(panel, innerWidth <= 620 ? 70 : 130 + offset, innerWidth <= 620 ? 12 : Math.round(desktop.clientHeight * 0.14) + offset);
   }
   activate(entry);
-  if (moveFocus) entry.panel.focus();
+  if (moveFocus) (entry.panel.querySelector("[data-initial-focus]") ?? entry.panel).focus();
   return entry;
 }
 
@@ -123,7 +125,7 @@ for (const app of [...apps, profile]) {
 const programs = document.createElement("li");
 programs.className = "launcher-programs";
 programs.innerHTML = `<button type="button" aria-controls="programs-submenu" aria-expanded="false"><span class="app-icon files" aria-hidden="true"></span>Programs<span class="programs-arrow" aria-hidden="true">▸</span></button>
-  <ul id="programs-submenu" hidden><li><button type="button"><span class="app-icon calculator" aria-hidden="true"></span>Calculator</button></li></ul>`;
+  <ul id="programs-submenu" hidden></ul>`;
 launcherItems.insertBefore(programs, launcherItems.querySelector(".launcher-profile"));
 const programsButton = programs.querySelector("button");
 const programsSubmenu = programs.querySelector("ul");
@@ -142,10 +144,15 @@ programsButton.onclick = () => {
   programsPinned = !programsPinned;
   showPrograms(programsPinned);
 };
-programsSubmenu.querySelector("button").onclick = () => {
-  showMenu(false);
-  openApp(calculator);
-};
+for (const app of [calculator, terminal]) {
+  const item = document.createElement("li");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.innerHTML = `<span class="app-icon ${app.icon}" aria-hidden="true"></span>${app.name}`;
+  button.onclick = () => { showMenu(false); openApp(app); };
+  item.append(button);
+  programsSubmenu.append(item);
+}
 
 start.onclick = () => {
   showMenu(launcher.hidden);
@@ -179,10 +186,13 @@ function refreshOpenNotes(options) {
 window.addEventListener("nyan-notes-saved", () => refreshOpenNotes());
 document.addEventListener("visibilitychange", () => refreshOpenNotes({ background: true }));
 setInterval(() => refreshOpenNotes({ background: true }), 15000);
-openApp(notes, false);
+document.body.classList.add("desktop-ready");
 if (isNyanfoxRoute()) openApp(nyanfox, false);
+else openApp(notes, false);
+trackVisit();
 window.addEventListener("popstate", () => {
   const browser = windows.get("Nyanfox");
   if (isNyanfoxRoute()) openApp(nyanfox, false);
   else if (browser) syncNyanfox(browser);
+  trackVisit();
 });

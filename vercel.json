@@ -1,11 +1,20 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "outputDirectory": ".",
-  "rewrites": [
-    { "source": "/blog", "destination": "/index.html" },
-    { "source": "/blog/:slug", "destination": "/index.html" },
-    { "source": "/projek", "destination": "/index.html" },
-    { "source": "/projek/:slug", "destination": "/index.html" }
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/projek",
+      "destination": "/projects",
+      "permanent": true
+    },
+    {
+      "source": "/projek/:slug",
+      "destination": "/projects/:slug",
+      "permanent": true
+    }
   ]
 }

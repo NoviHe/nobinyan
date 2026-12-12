@@ -1,5 +1,5 @@
 {
   "private": true,
   "type": "module",
-  "scripts": { "dev": "node preview.mjs" }
+  "scripts": { "dev": "node preview.mjs", "build": "node build-site.mjs" }
 }
