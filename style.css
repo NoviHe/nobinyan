@@ -435,6 +435,9 @@ textarea {
 }
 .folder-category .app-icon { width: 45px; height: 42px; }
 .files-toolbar { padding: 4px 3px 7px; }
+.files-toolbar:not([hidden]) { display: flex; align-items: center; }
+.files-toolbar .notes-refresh { margin-inline-start: auto; }
+.notes-refresh svg { display: block; }
 .saved-notes > p { margin: 0; }
 .saved-notes { display: grid; gap: 7px; }
 .saved-note-file {

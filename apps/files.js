@@ -24,7 +24,13 @@ function renderFiles(content, openApp) {
   const [projectsFolder, notesFolder, collectionFolder] = root.querySelectorAll("button");
   const toolbar = document.createElement("div");
   toolbar.className = "files-toolbar";
-  toolbar.innerHTML = '<button type="button">← Files</button><button type="button" class="projects-back" hidden>← Kembali ke folder</button><button type="button" class="notes-refresh" hidden>Muat ulang</button>';
+  toolbar.innerHTML = `<button type="button">← Files</button>
+    <button type="button" class="projects-back" hidden>← Kembali ke folder</button>
+    <button type="button" class="notes-refresh" aria-label="Muat ulang Notes" title="Muat ulang Notes" hidden>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 4v5h-5M20 9a8 8 0 1 0 0 6"/>
+      </svg>
+    </button>`;
   toolbar.hidden = true;
   const notesView = document.createElement("section");
   notesView.className = "project-detail saved-notes";
