@@ -2,7 +2,7 @@
   {
     "name": "Skoola",
     "description": "Skoola is a school and madrasah management system designed for all educational levels, ranging from primary (SD/MI) to vocational secondary (SMK/MAK) schools. The public-facing portal built using React 19, Inertia, and Tailwind features school profiles, news, announcements, and a multi-track student admission system (PPDB). Meanwhile, a Filament-based panel within Laravel 13 manages student and teacher data, classes, schedules, attendance, grades, and the verification of applicants.",
-    "image": "project-images/skoola-showcase.webp",
+    "image": "/assets/media/projects/skoola-showcase.webp",
     "tech": [
       "Laravel",
       "Filament"
@@ -12,7 +12,7 @@
   {
     "name": "Temporary Email Generator",
     "description": "An application for creating temporary or permanent email addresses and reading incoming messages via IMAP.",
-    "image": "project-images/email-generator-showcase.webp",
+    "image": "/assets/media/projects/email-generator-showcase.webp",
     "tech": [
       "Laravel",
       "Vue",
@@ -23,7 +23,7 @@
   {
     "name": "Siakad-app",
     "description": "A campus academic portal featuring roles for administrators, lecturers, and students. Unlike the previous academic repository, which relied on raw PHP, this application siakad-app is built using Laravel 8, Livewire 2, and AdminLTE.",
-    "image": "project-images/siakad-app-showcase.webp",
+    "image": "/assets/media/projects/siakad-app-showcase.webp",
     "tech": [
       "PHP",
       "Laravel",
@@ -33,7 +33,7 @@
   {
     "name": "SI_SMK",
     "description": "SI SMK is a public information website for vocational schools, featuring an admin CMS.",
-    "image": "project-images/si-smk-showcase.webp",
+    "image": "/assets/media/projects/si-smk-showcase.webp",
     "tech": [
       "PHP",
       "Laravel"
@@ -42,7 +42,7 @@
   {
     "name": "Foras Record",
     "description": "This is the Foras Record member portal for managing song catalogs, sales reports, and music royalties.",
-    "image": "project-images/foras-record-showcase.png",
+    "image": "/assets/media/projects/foras-record-showcase.png",
     "tech": [
       "PHP",
       "Laravel"
@@ -51,7 +51,7 @@
   {
     "name": "Toko Emas (gold Shops)",
     "description": "This is a POS and administration application for gold shops.",
-    "image": "project-images/toko-emas-showcase.webp",
+    "image": "/assets/media/projects/toko-emas-showcase.webp",
     "tech": [
       "PHP",
       "Laravel",
@@ -61,7 +61,7 @@
   {
     "name": "WEBSMK",
     "description": "This is a replica website for SMKN 1 Padaherang, which integrates the school profile, news, announcements, and the new student admission process (PPDB). The admin panel includes features for verifying applicants, managing content, tracking attendance, and handling student grades.",
-    "image": "project-images/websmk-novi-showcase.webp",
+    "image": "/assets/media/projects/websmk-novi-showcase.webp",
     "tech": [
       "PHP",
       "Laravel"
@@ -71,7 +71,7 @@
   {
     "name": "Inventori SMK",
     "description": "SMK Inventory is an asset management and equipment lending application designed for SMKN 1 Padaherang. Its features include tracking of stock and serialized units, QR labeling, handling of returns and fines, maintenance, room-to-room transfers, and physical stock audits.",
-    "image": "project-images/inventori-smk-showcase.webp",
+    "image": "/assets/media/projects/inventori-smk-showcase.webp",
     "tech": [
       "Laravel",
       "Livewire"
@@ -81,7 +81,7 @@
   {
     "name": "Akademik",
     "description": "Akademik is a campus information system based on PHP, MySQL, and Bootstrap.",
-    "image": "project-images/akademik-showcase.webp",
+    "image": "/assets/media/projects/akademik-showcase.webp",
     "tech": [
       "PHP",
       "MySQL"
@@ -90,7 +90,7 @@
   {
     "name": "Movie Website Landing Page",
     "description": "NviReview is a film and TV series catalog portal built on a custom PHP MVC framework.",
-    "image": "project-images/landing-movie-showcase.webp",
+    "image": "/assets/media/projects/landing-movie-showcase.webp",
     "tech": [
       "PHP"
     ],

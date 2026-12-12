@@ -1,0 +1,86 @@
+import { loadProjects } from "./projects-data.js";
+
+function projectLink(project) {
+  const link = document.createElement("a");
+  const slug = project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  link.href = "/projek/" + slug;
+  link.textContent = project.name;
+  return link;
+}
+
+export async function renderProjectsPage(page, path) {
+  page.innerHTML = `<section class="classic-blog" aria-labelledby="projects-title">
+    <header class="classic-blog-header">
+      <h2 id="projects-title"><a href="/projek">Projek NoviHe</a></h2>
+      <p>Portofolio aplikasi dan eksperimen</p>
+    </header>
+    <div class="classic-blog-columns">
+      <div class="classic-posts"><p role="status">Memuat projek…</p></div>
+      <aside class="classic-blog-sidebar" aria-label="Daftar projek"><h3>Daftar projek</h3><ul></ul></aside>
+    </div>
+  </section>`;
+  const entries = page.querySelector(".classic-posts");
+  const sidebar = page.querySelector(".classic-blog-sidebar ul");
+  let projects;
+  try {
+    projects = await loadProjects();
+  } catch {
+    entries.querySelector("p").textContent = "Projek gagal dimuat. Buka ulang halaman untuk mencoba lagi.";
+    if (page.dataset.path === path) delete page.dataset.path;
+    return;
+  }
+  if (!entries.isConnected) return;
+  const slug = path.split("/")[2];
+  entries.replaceChildren();
+  for (const project of projects) {
+    const item = document.createElement("li");
+    item.append(projectLink(project));
+    sidebar.append(item);
+    const link = projectLink(project);
+    if (slug && link.pathname !== "/projek/" + slug) continue;
+
+    const article = document.createElement("article");
+    article.className = "classic-post";
+    const heading = document.createElement("h3");
+    heading.append(slug ? project.name : link);
+    const category = document.createElement("p");
+    category.className = "classic-category";
+    category.textContent = project.tech.join(" · ");
+    const image = document.createElement("img");
+    image.className = slug ? "project-cover" : "classic-project-thumb";
+    image.src = project.image;
+    image.alt = "Tangkapan layar " + project.name;
+    image.loading = "lazy";
+    const summary = document.createElement("p");
+    summary.textContent = project.description;
+    article.append(category, heading);
+
+    if (slug) {
+      article.append(image, summary);
+      if (project.repository) {
+        const repo = document.createElement("a");
+        repo.href = project.repository;
+        repo.textContent = "Lihat repositori GitHub";
+        article.append(repo);
+      }
+    } else {
+      summary.className = "classic-project-summary";
+      const intro = document.createElement("div");
+      intro.className = "classic-project-intro";
+      intro.append(image, summary);
+      const read = projectLink(project);
+      read.className = "classic-read";
+      read.textContent = "Lihat projek";
+      article.append(intro, read);
+    }
+    entries.append(article);
+  }
+  if (slug) {
+    if (!entries.firstChild) entries.append("Projek tidak ditemukan.");
+    const back = document.createElement("a");
+    back.className = "classic-project-back";
+    back.href = "/projek";
+    back.textContent = "Kembali ke daftar projek";
+    entries.append(back);
+  }
+}

@@ -29,8 +29,7 @@ const files = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/desktop.js", ["desktop.js", "text/javascript; charset=utf-8"]],
   ["/style.css", ["style.css", "text/css; charset=utf-8"]],
-  ["/projects.json", ["projects.json", "application/json"]],
-  ["/plenger.gif", ["plenger.gif", "image/gif"]]
+  ["/data/projects.json", ["data/projects.json", "application/json"]]
 ]);
 createServer(async (incoming, outgoing) => {
   const url = new URL(incoming.url, "http://localhost");
@@ -46,8 +45,11 @@ createServer(async (incoming, outgoing) => {
       outgoing.end(Buffer.from(await response.arrayBuffer()));
       return;
     }
-    const image = /^\/project-images\/[a-z0-9-]+\.(webp|png)$/.exec(url.pathname);
-    const file = files.get(url.pathname) ?? (image && [url.pathname.slice(1), "image/" + image[1]]);
+    const image = /^\/assets\/media\/(?:projects\/)?[a-z0-9-]+\.(webp|png|gif|svg)$/.exec(url.pathname);
+    const module = /^\/apps\/[a-z-]+\.js$/.test(url.pathname);
+    const file = files.get(/^\/(?:blog|projek)(?:\/[a-z0-9-]+)?\/?$/.test(url.pathname) ? "/" : url.pathname)
+      ?? (image ? [url.pathname.slice(1), image[1] === "svg" ? "image/svg+xml" : "image/" + image[1]] : null)
+      ?? (module ? [url.pathname.slice(1), "text/javascript; charset=utf-8"] : null);
     if (!file) { outgoing.writeHead(404).end(); return; }
     const content = await readFile(new URL(file[0], import.meta.url));
     outgoing.writeHead(200, { "Content-Type": file[1] }).end(content);
