@@ -37,7 +37,15 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px
   opacity: .7;
   pointer-events: none;
 }
-#shortcuts { padding: 28px 13px; display: grid; gap: 17px; width: 118px; }
+#shortcuts {
+  display: grid;
+  align-content: start;
+  width: 118px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 20px 13px;
+  gap: 8px;
+}
 .spotlight-star { color: #875574; font-size: 1.55rem; line-height: 1; }
 .shortcut {
   display: grid;
@@ -190,7 +198,7 @@ textarea {
   border-radius: 0 7px 7px 0;
   display: flex;
   align-items: center;
-  padding: 10px 6px;
+  padding: 18px 6px 10px;
   color: #fff8fd;
   background: linear-gradient(#996ead, #6f4c87);
   font: 700 1rem/1.2 Consolas, monospace;
@@ -232,6 +240,11 @@ textarea {
   .glyph { width: 39px; height: 39px; font-size: 21px; }
 }
 
+@media (max-height: 940px) {
+  #shortcuts { gap: 4px; padding-block: 8px; }
+  .shortcut { gap: 3px; padding-block: 3px; }
+  .glyph { width: 39px; height: 39px; }
+}
 
 .wallcat {
   position: absolute;
@@ -731,6 +744,10 @@ textarea {
 .calculator-keys button { min-height: 36px; }
 .calculator-keys [data-key="="] { grid-row: span 2; background: var(--pink); }
 .calculator-keys [data-key="0"] { grid-column: span 2; }
+.app-icon.stopwatch::before { content: "⏱"; }
+.stopwatch-window { width: min(310px, calc(100% - 30px)); }
+.stopwatch-time { margin: 0 0 12px; font: bold 2rem monospace; }
+.stopwatch-laps { max-height: 140px; overflow: auto; }
 
 .app-icon.terminal {
   display: inline-grid;

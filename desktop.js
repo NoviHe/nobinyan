@@ -1,6 +1,7 @@
 import { notes } from "./apps/notes.js";
 import { files } from "./apps/files.js";
 import { calculator } from "./apps/calculator.js";
+import { stopwatch } from "./apps/stopwatch.js";
 import { terminal } from "./apps/terminal.js";
 import { paint } from "./apps/paint.js";
 import { mediaPlayer } from "./apps/media-player.js";
@@ -29,7 +30,7 @@ const launcherItems = document.querySelector("#launcher-items");
 const start = document.querySelector("#start");
 const tasks = document.querySelector("#tasks");
 const clock = document.querySelector("#clock");
-const apps = [notes, files, settings, about, nyanfox, recycleBin];
+const apps = [notes, files, settings, about, nyanfox, recycleBin, stopwatch, paint];
 const windows = new Map();
 let stack = 0;
 let active;
@@ -97,6 +98,7 @@ function openApp(app, moveFocus = true) {
     const [min, close] = bar.querySelectorAll("button");
     min.onclick = () => minimize(entry);
     close.onclick = () => {
+      if (entry.beforeClose?.() === false) return;
       app.unmount?.(entry);
       panel.remove();
       task.remove();
@@ -145,7 +147,7 @@ spotlight.title = "Buka proyek Skoola";
 spotlight.onclick = () => openNyanfoxPath(openApp, "/projects/skoola");
 shortcuts.append(spotlight);
 
-for (const app of apps) {
+for (const app of [recycleBin, ...apps.filter(app => app !== recycleBin)]) {
   const shortcut = document.createElement("button");
   shortcut.className = "shortcut";
   shortcut.innerHTML = `<span class="glyph" aria-hidden="true"><span class="app-icon ${app.icon}"></span></span><span>${app.name}</span>`;
