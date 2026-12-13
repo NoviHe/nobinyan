@@ -1,7 +1,15 @@
+import { mediaPlayer } from "./media-player.js";
+
 export function renderJokeCollection(openApp) {
   const collection = document.createElement("div");
   collection.className = "files-grid files-root";
   collection.hidden = true;
+  const music = document.createElement("button");
+  music.type = "button";
+  music.className = "project-folder";
+  music.innerHTML = '<span class="folder-preview folder-category" aria-hidden="true"><span class="app-icon media-player"></span></span>Music';
+  music.onclick = () => openApp(mediaPlayer);
+  collection.append(music);
 
   const errorWindows = Array.from({ length: 7 }, (_, index) => ({
     id: "rickroll-" + index,

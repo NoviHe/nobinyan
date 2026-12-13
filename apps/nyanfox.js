@@ -119,6 +119,15 @@ function setupSearch(panel) {
   };
 }
 
+function setNyanfoxPath(path) {
+  if (location.pathname !== path) history.pushState(null, "", path);
+}
+
+export function openNyanfoxPath(openApp, path) {
+  setNyanfoxPath(path);
+  openApp(nyanfox);
+}
+
 export const nyanfox = {
   name: "Nyanfox",
   icon: "nyanfox",
@@ -127,7 +136,7 @@ export const nyanfox = {
   mount: entry => {
     const resetSearch = setupSearch(entry.panel);
     function navigate(path) {
-      if (location.pathname !== path) history.pushState(null, "", path);
+      setNyanfoxPath(path);
       syncNyanfox(entry);
     }
     entry.panel.querySelector(".nyanfox-home").onclick = () => {

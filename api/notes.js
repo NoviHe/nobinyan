@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
 
 const quotaWindowMs = 3 * 60 * 60 * 1000;
-const empty = () => ({ notes: [], quotas: {}, sequence: 0 });
+const trashWindowMs = 7 * 24 * 60 * 60 * 1000;
+const notesLimit = 10;
+const trashLimit = 100;
+const empty = () => ({ notes: [], trash: [], quotas: {}, sequence: 0 });
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit"
 });
@@ -10,9 +13,26 @@ function publicNote({ owner, ...note }, visitor) {
   return { ...note, editable: owner === visitor };
 }
 
+function recentTrash(state, now = Date.now()) {
+  return (state.trash ?? []).filter(note => note.deletedAt > now - trashWindowMs);
+}
+
 function update(state, input, visitor, bypass) {
   if (!input || typeof input !== "object") return [400, { error: "Permintaan tidak valid." }];
   const { id, text, action } = input;
+  const now = Date.now();
+  state.trash = recentTrash(state, now);
+  if (action === "restore") {
+    const trashIndex = state.trash.findIndex(note => note.id === id && note.owner === visitor);
+    if (trashIndex === -1) return [404, { error: "Catatan tidak tersedia di Recycle Bin." }];
+    if (state.notes.length >= notesLimit) {
+      return [409, { error: "Daftar Notes penuh. Kosongkan satu tempat sebelum memulihkan." }];
+    }
+    const [{ deletedAt, ...restored }] = state.trash.splice(trashIndex, 1);
+    state.notes.push(restored);
+    state.notes.sort((left, right) => right.timestamp - left.timestamp);
+    return [200, { note: publicNote(restored, visitor) }];
+  }
   const index = action === "create" ? -1 : state.notes.findIndex(note => note.id === id);
   const existing = state.notes[index];
   if (action !== "create") {
@@ -21,13 +41,13 @@ function update(state, input, visitor, bypass) {
   }
   if (action === "delete") {
     state.notes.splice(index, 1);
+    state.trash = [{ ...existing, deletedAt: now }, ...state.trash].slice(0, trashLimit);
     return [200, { deleted: true }];
   }
   if (!["create", "edit"].includes(action) || typeof text !== "string" || !text.trim() || text.length > 500) {
     return [400, { error: "Isi catatan harus terdiri dari 1–500 karakter." }];
   }
   if (existing?.text === text) return [200, { note: publicNote(existing, visitor), unchanged: true }];
-  const now = Date.now();
   const [day, month] = dateFormat.format(now).split("/");
   for (const [key, quota] of Object.entries(state.quotas)) {
     if (!(quota.expiresAt > now)) delete state.quotas[key];
@@ -47,11 +67,11 @@ function update(state, input, visitor, bypass) {
   }
   let timestamp = Math.max(now, state.sequence + 1);
   const filename = time => `from_anonymous_${day}${month}_${String(time % 10000).padStart(4, "0")}.txt`;
-  while (state.notes.some(note => note.name === filename(timestamp))) timestamp++;
+  while ([...state.notes, ...state.trash].some(note => note.name === filename(timestamp))) timestamp++;
   state.sequence = timestamp;
   const note = { id: randomUUID(), owner: visitor, timestamp, text,
     name: filename(timestamp) };
-  state.notes = [note, ...state.notes].slice(0, 10);
+  state.notes = [note, ...state.notes].slice(0, notesLimit);
   return [201, { note: publicNote(note, visitor) }];
 }
 
@@ -69,7 +89,10 @@ export function createNotesHandler(store, { development = false } = {}) {
       if (request.method === "GET") {
         const data = await store.read();
         const state = data === null ? empty() : JSON.parse(data);
-        return response(200, { notes: state.notes.map(note => publicNote(note, visitor)) });
+        const recycledNotes = recentTrash(state)
+          .filter(note => note.owner === visitor)
+          .map(({ id, name, deletedAt }) => ({ id, name, deletedAt }));
+        return response(200, { notes: state.notes.map(note => publicNote(note, visitor)), recycledNotes });
       }
       if (request.method !== "POST") return response(405, { error: "Metode tidak didukung." });
       if (request.headers.get("sec-fetch-site") === "cross-site") return response(403, { error: "Permintaan ditolak." });
@@ -91,7 +114,6 @@ export function createNotesHandler(store, { development = false } = {}) {
   };
 }
 
-const key = "nyandows98:shared-notes";
 const compareAndSet = "local old=redis.call('GET',KEYS[1]); if (old or '')~=ARGV[1] then return 0 end; redis.call('SET',KEYS[1],ARGV[2]); return 1";
 
 async function redis(command) {
@@ -108,10 +130,14 @@ async function redis(command) {
   return result.result;
 }
 
-const handler = createNotesHandler({
-  read: () => redis(["GET", key]),
-  writeIfUnchanged: async (before, next) => await redis(["EVAL", compareAndSet, 1, key, before ?? "", next]) === 1
-});
+export function createRedisStore(key) {
+  return {
+    read: () => redis(["GET", key]),
+    writeIfUnchanged: async (before, next) => await redis(["EVAL", compareAndSet, 1, key, before ?? "", next]) === 1
+  };
+}
+
+const handler = createNotesHandler(createRedisStore("nyandows98:shared-notes"));
 
 export const GET = handler;
 export const POST = handler;

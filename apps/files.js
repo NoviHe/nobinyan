@@ -2,6 +2,7 @@ import { loadProjects } from "./projects-data.js";
 import { notes as notesApp, showNote } from "./notes.js";
 import { requestNotes } from "./notes-api.js";
 import { renderJokeCollection } from "./collection.js";
+import { imageViewer } from "./image-viewer.js";
 
 export const files = {
   name: "Files",
@@ -114,6 +115,7 @@ function renderFiles(content, openApp) {
         remove.disabled = true;
         try {
           await requestNotes({ action: "delete", id: note.id });
+          window.dispatchEvent(new Event("nyan-recycle-changed"));
           await refreshNotes();
           if (!notesView.hidden) (notesView.querySelector(".saved-note-file") ?? rootBack).focus();
         } catch (failure) {
@@ -153,12 +155,14 @@ function renderFiles(content, openApp) {
 
   const [rootBack, projectBack, notesRefresh] = toolbar.querySelectorAll("button");
   notesRefresh.onclick = () => refreshNotes();
-  let loadingProjects = false;
-  let projectsLoaded = false;
-  projectsFolder.onclick = async () => {
+  let projectsReady;
+  const projectFolders = new Map();
+  function showProjects() {
     showSection(gallery, rootBack);
-    if (loadingProjects || projectsLoaded) return;
-    loadingProjects = true;
+    projectsReady ??= populateProjects();
+    return projectsReady;
+  }
+  async function populateProjects() {
     const message = document.createElement("p");
     message.setAttribute("role", "status");
     message.textContent = "Memuat proyek…";
@@ -167,13 +171,16 @@ function renderFiles(content, openApp) {
       const projects = await loadProjects();
       gallery.replaceChildren();
       renderProjects(projects);
-      projectsLoaded = true;
     } catch {
       message.textContent = "Proyek gagal dimuat. Kembali ke Files lalu buka Projects lagi untuk mencoba ulang.";
       gallery.replaceChildren(message);
-    } finally {
-      loadingProjects = false;
+      projectsReady = undefined;
     }
+  }
+  projectsFolder.onclick = showProjects;
+  content.openProject = async project => {
+    await showProjects();
+    if (gallery.isConnected && !gallery.hidden) projectFolders.get(project.slug ?? project.name)?.click();
   };
   notesFolder.onclick = () => {
     refreshNotes();
@@ -197,11 +204,15 @@ function renderFiles(content, openApp) {
       folder.querySelector(".folder-name").textContent = project.name;
       folder.onclick = () => {
         const previousScroll = content.scrollTop;
-        detail.innerHTML = '<h2></h2><img class="project-cover"><p></p><ul class="project-tech" aria-label="Teknologi"></ul><a class="project-repo" hidden>Lihat repositori GitHub</a>';
+        detail.innerHTML = '<h2></h2><button type="button" class="project-screenshot"><img class="project-cover" alt=""></button><p></p><ul class="project-tech" aria-label="Teknologi"></ul><a class="project-repo" hidden>Lihat repositori GitHub</a>';
         detail.querySelector("h2").textContent = project.name;
         const cover = detail.querySelector("img");
         cover.src = project.image;
-        cover.alt = "Tangkapan layar " + project.name;
+        const screenshot = detail.querySelector(".project-screenshot");
+        const label = "Tangkapan layar " + project.name;
+        screenshot.setAttribute("aria-label", "Buka tangkapan layar " + project.name);
+        screenshot.title = "Buka di Image Viewer";
+        screenshot.onclick = () => openApp(imageViewer).showImages([{ src: project.image, label }]);
         detail.querySelector("p").textContent = project.description;
         const tech = detail.querySelector("ul");
         for (const name of project.tech) {
@@ -231,6 +242,7 @@ function renderFiles(content, openApp) {
         projectBack.focus({ preventScroll: true });
       };
       gallery.append(folder);
+      projectFolders.set(project.slug ?? project.name, folder);
     }
   }
 }

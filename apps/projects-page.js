@@ -2,7 +2,7 @@ import { loadProjects } from "./projects-data.js";
 
 function projectLink(project) {
   const link = document.createElement("a");
-  const slug = project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const slug = project.slug ?? project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   link.href = "/projects/" + slug;
   link.textContent = project.name;
   return link;
@@ -59,6 +59,14 @@ export async function renderProjectsPage(page, path) {
 
     if (slug) {
       article.append(image, summary);
+      if (slug === "skoola") {
+        const spotlight = document.createElement("section");
+        spotlight.className = "project-spotlight";
+        spotlight.innerHTML = `<h4>Yang diselesaikan Skoola</h4>
+          <p>Calon siswa memakai portal publik untuk melihat informasi sekolah dan mendaftar. Operator memakai panel akademik untuk memverifikasi pendaftar serta mengelola kelas, jadwal, absensi, dan nilai.</p>
+          <a href="/blog/di-balik-skoola">Baca Di balik Skoola</a>`;
+        article.append(spotlight);
+      }
       if (project.repository) {
         const repo = document.createElement("a");
         repo.href = project.repository;

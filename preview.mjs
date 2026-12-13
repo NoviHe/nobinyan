@@ -4,44 +4,52 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { createNotesHandler } from "./api/notes.js";
+import { createGuestbookHandler } from "./api/guestbook.js";
 import { renderSitePage, robots, sitemap } from "./site-pages.mjs";
 
-const dataFile = process.env.NYAN_NOTES_FILE ?? join(tmpdir(), "nyandows98-preview-notes.json");
-async function readStore() {
-  try { return await readFile(dataFile, "utf8"); }
-  catch (error) { if (error.code === "ENOENT") return null; throw error; }
-}
-let pending = Promise.resolve();
-const notes = createNotesHandler({
-  read: readStore,
-  writeIfUnchanged(before, next) {
-    const write = pending.then(async () => {
-      if (await readStore() !== before) return false;
-      await writeFile(dataFile + ".tmp", next);
-      await rename(dataFile + ".tmp", dataFile);
-      return true;
-    });
-    pending = write.catch(() => {});
-    return write;
+function fileStore(dataFile) {
+  async function read() {
+    try { return await readFile(dataFile, "utf8"); }
+    catch (error) { if (error.code === "ENOENT") return null; throw error; }
   }
-}, { development: true });
+  let pending = Promise.resolve();
+  return {
+    read,
+    writeIfUnchanged(before, next) {
+      const write = pending.then(async () => {
+        if (await read() !== before) return false;
+        await writeFile(dataFile + ".tmp", next);
+        await rename(dataFile + ".tmp", dataFile);
+        return true;
+      });
+      pending = write.catch(() => {});
+      return write;
+    }
+  };
+}
+const notes = createNotesHandler(fileStore(process.env.NYAN_NOTES_FILE ?? join(tmpdir(), "nyandows98-preview-notes.json")), { development: true });
+const guestbook = createGuestbookHandler(fileStore(process.env.NYAN_GUESTBOOK_FILE ?? join(tmpdir(), "nyandows98-preview-guestbook.json")), { development: true });
+const apiRoutes = new Map([["/api/notes", notes], ["/api/guestbook", guestbook]]);
 
 const files = new Map([
   ["/desktop.js", ["desktop.js", "text/javascript; charset=utf-8"]],
   ["/style.css", ["style.css", "text/css; charset=utf-8"]],
   ["/data/blog.json", ["data/blog.json", "application/json"]],
-  ["/data/projects.json", ["data/projects.json", "application/json"]]
+  ["/data/projects.json", ["data/projects.json", "application/json"]],
+  ["/assets/media/boot-melody.wav", ["assets/media/boot-melody.wav", "audio/wav"]],
+  ["/assets/media/desktop-afternoon.wav", ["assets/media/desktop-afternoon.wav", "audio/wav"]]
 ]);
 createServer(async (incoming, outgoing) => {
   const url = new URL(incoming.url, "http://localhost");
   try {
-    if (url.pathname === "/api/notes") {
+    const handler = apiRoutes.get(url.pathname);
+    if (handler) {
       const init = { method: incoming.method, headers: incoming.headers };
       if (["POST", "PUT", "PATCH"].includes(incoming.method)) {
         init.body = Readable.toWeb(incoming);
         init.duplex = "half";
       }
-      const response = await notes(new Request(url, init));
+      const response = await handler(new Request(url, init));
       outgoing.writeHead(response.status, Object.fromEntries(response.headers));
       outgoing.end(Buffer.from(await response.arrayBuffer()));
       return;
