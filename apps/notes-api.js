@@ -1,12 +1,31 @@
+import { requestCommunity } from "./community-api.js";
+import { localNotes } from "./local-notes.js";
+
 export async function requestNotes(input) {
-  const options = input
-    ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) }
-    : { cache: "no-store" };
-  const response = await fetch("/api/notes", options);
-  if (!response.headers.get("content-type")?.includes("application/json")) {
-    throw new Error("API Notes tidak tersedia di server ini.");
+  const key = "nyandows98.notes-visitor";
+  let visitor = localStorage.getItem(key);
+  if (!/^[a-f0-9-]{36}$/.test(visitor ?? "")) {
+    visitor = crypto.randomUUID();
+    localStorage.setItem(key, visitor);
+    visitor = localStorage.getItem(key);
   }
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error ?? "Layanan catatan sedang tidak tersedia.");
-  return data;
+  const localVisitor = "browser";
+  if (input?.id) {
+    const { notes, recycledNotes } = localNotes(null, localVisitor);
+    if ([...notes, ...recycledNotes].some(note => note.id === input.id)) {
+      return localNotes(input, localVisitor);
+    }
+  }
+  const remote = await requestCommunity("notes", input, { "X-Nyan-Visitor": visitor });
+  if (input) {
+    if (remote) return remote;
+    if (input.action !== "create") throw new Error("API mati. Perubahan catatan publik belum disimpan.");
+    return localNotes(input, localVisitor);
+  }
+  const local = localNotes(null, localVisitor);
+  return {
+    offline: !remote,
+    notes: [...local.notes, ...(remote?.notes ?? [])],
+    recycledNotes: [...local.recycledNotes, ...(remote?.recycledNotes ?? [])]
+  };
 }

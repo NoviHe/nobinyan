@@ -1,16 +1,22 @@
-async function request(input, token) {
-  const headers = { Accept: "application/json" };
-  const options = { headers, cache: "no-store" };
-  if (input) {
-    headers["Content-Type"] = "application/json";
-    if (token) headers.Authorization = "Bearer " + token;
-    options.method = "POST";
-    options.body = JSON.stringify(input);
+import { requestCommunity } from "./community-api.js";
+
+export async function requestGuestbook(input, token) {
+  const remote = await requestCommunity("guestbook", input, token ? { Authorization: "Bearer " + token } : {});
+  const key = "nyandows98.offline-guestbook";
+  if (!input) {
+    const entries = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return { entries: [...entries, ...(remote?.entries ?? [])] };
   }
-  const response = await fetch("/api/guestbook", options);
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? "Guestbook sedang tidak tersedia.");
-  return data;
+  if (remote) return remote;
+  if (input.action !== "submit") throw new Error("Moderasi memerlukan koneksi ke API.");
+  const entries = JSON.parse(localStorage.getItem(key) ?? "[]");
+  const name = input.name.trim();
+  const message = input.message.trim();
+  if (!name || name.length > 40 || !message || message.length > 300) throw new Error("Nama atau salam tidak valid.");
+  const entry = { name, message: "[Lokal] " + message, createdAt: new Date().toISOString() };
+  entries.unshift(entry);
+  localStorage.setItem(key, JSON.stringify(entries.slice(0, 30)));
+  return { entry };
 }
 
 export const guestbook = {
@@ -40,7 +46,6 @@ export const guestbook = {
     const approved = panel.querySelector(".guest-public");
     const pending = panel.querySelector(".guest-pending");
     const submit = form.querySelector("button");
-    if (["localhost", "127.0.0.1"].includes(location.hostname)) tokenInput.closest("label").hidden = true;
 
     function render(list, entries, actions) {
       list.replaceChildren(...entries.map(entry => {
@@ -57,7 +62,7 @@ export const guestbook = {
 
     async function refresh() {
       try {
-        const { entries = [] } = await request();
+        const { entries = [] } = await requestGuestbook();
         render(approved, entries);
       } catch (error) {
         status.textContent = error.message;
@@ -69,9 +74,10 @@ export const guestbook = {
       const values = new FormData(form);
       submit.disabled = true;
       try {
-        await request({ action: "submit", name: values.get("name"), message: values.get("message") });
+        const result = await requestGuestbook({ action: "submit", name: values.get("name"), message: values.get("message") });
         form.reset();
-        status.textContent = "Salam masuk antrean moderasi.";
+        status.textContent = result.entry ? "Salam disimpan di browser ini. Tidak dikirim ke publik." : "Salam masuk antrean moderasi.";
+        if (result.entry) await refresh();
       } catch (error) {
         status.textContent = error.message;
       } finally {
@@ -81,7 +87,7 @@ export const guestbook = {
 
     async function moderate(token) {
       try {
-        const { entries = [] } = await request({ action: "pending" }, token);
+        const { entries = [] } = await requestGuestbook({ action: "pending" }, token);
         adminStatus.textContent = entries.length ? `${entries.length} salam menunggu.` : "Antrean kosong.";
         render(pending, entries, entry => ["approve", "reject"].map(action => {
           const button = document.createElement("button");
@@ -91,7 +97,7 @@ export const guestbook = {
             const buttons = [...button.parentElement.querySelectorAll("button")];
             buttons.forEach(item => { item.disabled = true; });
             try {
-              await request({ action, id: entry.id }, token);
+              await requestGuestbook({ action, id: entry.id }, token);
               await Promise.all([moderate(token), refresh()]);
             } catch (error) {
               adminStatus.textContent = error.message;

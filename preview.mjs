@@ -1,35 +1,6 @@
 import { createServer } from "node:http";
-import { readFile, rename, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { Readable } from "node:stream";
-import { createNotesHandler } from "./api/notes.js";
-import { createGuestbookHandler } from "./api/guestbook.js";
+import { readFile } from "node:fs/promises";
 import { renderSitePage, robots, sitemap } from "./site-pages.mjs";
-
-function fileStore(dataFile) {
-  async function read() {
-    try { return await readFile(dataFile, "utf8"); }
-    catch (error) { if (error.code === "ENOENT") return null; throw error; }
-  }
-  let pending = Promise.resolve();
-  return {
-    read,
-    writeIfUnchanged(before, next) {
-      const write = pending.then(async () => {
-        if (await read() !== before) return false;
-        await writeFile(dataFile + ".tmp", next);
-        await rename(dataFile + ".tmp", dataFile);
-        return true;
-      });
-      pending = write.catch(() => {});
-      return write;
-    }
-  };
-}
-const notes = createNotesHandler(fileStore(process.env.NYAN_NOTES_FILE ?? join(tmpdir(), "nyandows98-preview-notes.json")), { development: true });
-const guestbook = createGuestbookHandler(fileStore(process.env.NYAN_GUESTBOOK_FILE ?? join(tmpdir(), "nyandows98-preview-guestbook.json")), { development: true });
-const apiRoutes = new Map([["/api/notes", notes], ["/api/guestbook", guestbook]]);
 
 const files = new Map([
   ["/desktop.js", ["desktop.js", "text/javascript; charset=utf-8"]],
@@ -42,18 +13,6 @@ const files = new Map([
 createServer(async (incoming, outgoing) => {
   const url = new URL(incoming.url, "http://localhost");
   try {
-    const handler = apiRoutes.get(url.pathname);
-    if (handler) {
-      const init = { method: incoming.method, headers: incoming.headers };
-      if (["POST", "PUT", "PATCH"].includes(incoming.method)) {
-        init.body = Readable.toWeb(incoming);
-        init.duplex = "half";
-      }
-      const response = await handler(new Request(url, init));
-      outgoing.writeHead(response.status, Object.fromEntries(response.headers));
-      outgoing.end(Buffer.from(await response.arrayBuffer()));
-      return;
-    }
     if (url.pathname === "/sitemap.xml" || url.pathname === "/robots.txt") {
       const xml = url.pathname === "/sitemap.xml";
       outgoing.writeHead(200, { "Content-Type": xml ? "application/xml" : "text/plain" }).end(xml ? sitemap : robots);

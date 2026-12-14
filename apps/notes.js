@@ -46,6 +46,12 @@ function setupNotes(entry) {
   status.className = "note-status";
   status.setAttribute("role", "status");
   editor.after(status);
+  const visibility = document.createElement("p");
+  visibility.id = "notes-visibility";
+  visibility.className = "note-status";
+  visibility.textContent = "Catatan yang dikirim ke server bisa dibaca siapa saja.";
+  status.after(visibility);
+  editor.setAttribute("aria-describedby", visibility.id);
   panel.dataset.noteId = "";
   newNote.onclick = () => {
     panel.dataset.noteId = "";
@@ -73,7 +79,7 @@ function setupNotes(entry) {
       });
       if (panel.isConnected && panel.dataset.noteId === noteId && editor.value === text) {
         showNote(entry, result.note);
-        status.textContent = result.unchanged ? "Tidak ada perubahan untuk disimpan." : "Disimpan di Files → Notes.";
+        status.textContent = result.local ? "Catatan disimpan di browser ini." : result.unchanged ? "Tidak ada perubahan untuk disimpan." : "Disimpan di Files → Notes.";
       }
       window.dispatchEvent(new Event("nyan-notes-saved"));
     } catch (error) {

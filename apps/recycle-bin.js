@@ -17,9 +17,10 @@ export const recycleBin = {
     async function refresh() {
       const request = ++requestId;
       try {
-        const { recycledNotes = [] } = await requestNotes();
+        const { recycledNotes = [], offline } = await requestNotes();
         if (lifecycle.signal.aborted || request !== requestId) return;
         status.textContent = recycledNotes.length ? "Catatan bisa dipulihkan hingga 7 hari." : "Recycle Bin kosong.";
+        if (offline) status.textContent = "API tidak tersedia. Hanya Recycle Bin lokal yang ditampilkan.";
         list.replaceChildren();
         for (const note of recycledNotes) {
           const row = document.createElement("li");

@@ -61,9 +61,9 @@ function renderFiles(content, openApp) {
     notesLoading = true;
     notesRefresh.disabled = true;
     if (renderedNotes === undefined) notesStatus("Memuat catatan…");
-    let notes;
+    let notes, offline;
     try {
-      ({ notes } = await requestNotes());
+      ({ notes, offline } = await requestNotes());
     } catch (error) {
       if (request === notesRequest && (renderedNotes === undefined || !background)) {
         notesStatus(error.message, renderedNotes !== undefined);
@@ -78,6 +78,7 @@ function renderFiles(content, openApp) {
     if (request !== notesRequest || !content.isConnected) return;
     notesView.querySelector(".notes-load-status")?.remove();
     const snapshot = JSON.stringify(notes);
+    if (offline && snapshot === renderedNotes) notesStatus("API tidak tersedia. Hanya catatan lokal yang ditampilkan.", true);
     if (snapshot === renderedNotes) return;
     renderedNotes = snapshot;
 
@@ -87,6 +88,7 @@ function renderFiles(content, openApp) {
       ? ".saved-note-remove"
       : ".saved-note-file";
     notesView.replaceChildren();
+    if (offline) notesStatus("API tidak tersedia. Hanya catatan lokal yang ditampilkan.", true);
     if (!notes.length) {
       const message = document.createElement("p");
       message.textContent = "Belum ada catatan. Simpan dari Notes → File → Save.";
