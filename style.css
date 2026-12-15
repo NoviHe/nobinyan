@@ -860,6 +860,109 @@ textarea {
 .nyanfox-blog-link .app-icon { width: 13px; height: 13px; }
 .nyanfox-blog-link:hover, .nyanfox-blog-link[aria-current="page"] { background: var(--pink); }
 .nyanfox-page-blog { background: #f1ebf3; color: #473547; }
+.hytam-terminal {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: #141218;
+  color: #eee6ed;
+  font: .95rem/1.55 ui-monospace, Consolas, monospace;
+}
+.nyanfox-page[data-path="/hytam-tech"] { overflow: hidden; }
+.nyanfox-page[data-path="/hytam-tech"] .hytam-terminal { height: 100%; }
+.nyanfox-page[data-path="/hytam-tech"] .hytam-terminal-body { min-height: 0; overflow: auto; }
+.hytam-command, .hytam-session { flex-shrink: 0; }
+.hytam-terminal-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  padding: clamp(16px, 3vw, 52px);
+}
+.hytam-terminal-body > [data-hytam-pane="home"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: center;
+  gap: clamp(20px, 4vw, 56px);
+}
+.hytam-terminal [hidden] { display: none; }
+.hytam-terminal h2 { margin-block: 12px; color: #ff92b7; }
+.hytam-terminal a { color: #ff9fc0; }
+.hytam-terminal button {
+  border: 1px solid currentColor;
+  border-radius: 0;
+  padding: 2px 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.hytam-terminal button:hover, .hytam-terminal button:focus-visible { text-decoration: underline; }
+.hytam-menu { display: grid; gap: 6px; margin-block: 0 18px; }
+.hytam-menu div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.hytam-menu button { color: #ff92b7; }
+.hytam-list { padding: 0; list-style: none; }
+.hytam-list li, .hytam-gallery figure { padding: 12px; border: 1px solid #6d4158; margin: 0 0 8px; }
+.hytam-list span { display: block; color: #e2cadc; }
+.hytam-member-filter { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: #ff92b7; }
+.hytam-member-filter input { min-width: 0; width: min(100%, 24rem); padding: 5px 8px; background: #241b27; color: #eee6ed; font: inherit; }
+.hytam-member-table { overflow-x: auto; }
+.hytam-member-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.hytam-member-table caption { text-align: left; padding: 6px 0; color: #e2cadc; }
+.hytam-member-table th, .hytam-member-table td { padding: 6px 10px; border-bottom: 1px solid #6d4158; }
+.hytam-member-table thead { background: #ff92b7; color: #25121e; }
+.hytam-member-table tbody tr:hover, .hytam-member-table tbody tr:focus-within { background: #30202d; }
+.hytam-member-table a { display: block; }
+.hytam-member-table small { display: block; color: #e2cadc; }
+.hytam-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 8px; }
+.hytam-gallery pre { margin: 0 0 8px; color: #ff92b7; }
+.hytam-command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-top: 1px solid #6d4158;
+}
+.hytam-command label { display: flex; align-items: center; flex: 1 1 14rem; gap: 8px; }
+.hytam-command input { min-width: 0; flex: 1; background: #241b27; color: #eee6ed; font: inherit; }
+.hytam-command output:not(:empty) { flex-basis: 100%; }
+.hytam-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-right: auto; }
+.hytam-tabs button[aria-pressed="true"] { background: #25121e; color: #ffb1cc; }
+.hytam-prompt { margin: 0; color: #ff92b7; overflow-wrap: anywhere; }
+.hytam-home-copy { min-width: 0; }
+.hytam-home-copy h1 { margin: 18px 0 0; color: #ff648f; font-size: clamp(1.45rem, 5vw, 3.5rem); line-height: 1.1; }
+.hytam-terminal .hytam-home-copy p { color: #eee6ed; }
+.hytam-terminal .hytam-home-copy .hytam-prompt { color: #ff92b7; }
+.hytam-tagline { margin: 8px 0; font-size: 1.18rem; font-weight: bold; }
+.hytam-art {
+  container-type: inline-size;
+  display: grid;
+  justify-items: center;
+  padding-block: 4px;
+}
+.hytam-cat {
+  margin: 0;
+  color: #ff92b7;
+  font: min(15px, 2.2cqi)/1 "Segoe UI Symbol", monospace;
+  white-space: pre;
+}
+.hytam-status { padding: 12px 16px; border: 1px solid #6d4158; }
+.hytam-status dl { margin: 8px 0 0; }
+.hytam-status dl div { display: grid; grid-template-columns: 7ch 1fr; gap: 8px; }
+.hytam-status dd { margin: 0; }
+.hytam-status strong { color: #a9e4ad; }
+.hytam-session {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 20px;
+  align-items: center;
+  padding: 6px 14px;
+  background: #ff92b7;
+  color: #25121e;
+}
+.hytam-session a { color: inherit; }
 .classic-blog {
   width: min(890px, calc(100% - 24px));
   margin: 20px auto 28px;

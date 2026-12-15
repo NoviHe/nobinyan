@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { loadPosts, loadPost, loadProjects } from "./apps/api.js";
 import { renderBlogList } from "./apps/blog.js";
+import { hytamDescription, hytamPage, hytamPath, hytamTitle } from "./apps/hytam-tech.js";
 
 const origin = "https://nobinyan.my.id";
 const templateFile = new URL("index.html", import.meta.url);
@@ -51,6 +52,11 @@ const pages = new Map([
     title: "Nyandows98",
     description: "Jelajahi proyek Laravel, aplikasi web, dan catatan pengembangan NoviHe dalam desktop interaktif Nyandows98.",
     content: "<h1>Nyandows98</h1><p>Desktop interaktif berisi portofolio dan catatan pengembangan NoviHe.</p>"
+  }],
+  [hytamPath, {
+    title: "Nyandows98 | " + hytamTitle,
+    description: hytamDescription,
+    content: hytamPage
   }],
   ["/blog", {
     title: "Nyandows98 | Blog NoviHe",

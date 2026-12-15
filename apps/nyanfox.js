@@ -1,8 +1,9 @@
 import { loadBlog, renderBlogMissing, renderBlogUnavailable } from "./blog.js";
 import { renderProjectsPage } from "./projects-page.js";
+import { findHytamMembers, hytamDescription, hytamPath, hytamTitle, mountHytam } from "./hytam-tech.js";
 
 export function isNyanfoxRoute(path = location.pathname) {
-  return /^\/(?:blog|projects)(?:\/[a-z0-9-]+)?\/?$/.test(path);
+  return path === hytamPath || /^\/(?:blog|projects)(?:\/[a-z0-9-]+)?\/?$/.test(path);
 }
 
 function renderBlogPage(page, path) {
@@ -27,11 +28,14 @@ function renderBlogPage(page, path) {
 export function syncNyanfox({ panel }) {
   const path = location.pathname;
   const showPage = isNyanfoxRoute(path);
+  const showHytam = path === hytamPath;
   const [, section, slug] = path.split("/");
   const page = panel.querySelector(".nyanfox-page-blog");
 
   if (!showPage) {
     document.title = "Nyandows98";
+  } else if (showHytam) {
+    document.title = "Nyandows98 | " + hytamTitle;
   } else if (section === "blog") {
     document.title = "Nyandows98 | " + (page.dataset.title ?? "Blog NoviHe");
   } else if (!slug) {
@@ -46,7 +50,9 @@ export function syncNyanfox({ panel }) {
     delete page.dataset.title;
     page.scrollTop = 0;
 
-    if (section === "projects") {
+    if (showHytam) {
+      mountHytam(page);
+    } else if (section === "projects") {
       if (slug) document.title = "Nyandows98 | Projects NoviHe";
       renderProjectsPage(page, path).then(title => {
         if (page.dataset.path !== path) return;
@@ -68,9 +74,11 @@ export function syncNyanfox({ panel }) {
 
 const searchDestinations = {
   blog: { path: "/blog", title: "Blog NoviHe", description: "Catatan pengembangan, artikel teknis, dan cerita di balik Nyandows98." },
-  projects: { path: "/projects", title: "Projects NoviHe", description: "Portofolio aplikasi web dan sistem informasi yang dibuat NoviHe." }
+  projects: { path: "/projects", title: "Projects NoviHe", description: "Portofolio aplikasi web dan sistem informasi yang dibuat NoviHe." },
+  hytam: { path: hytamPath, title: hytamTitle, description: hytamDescription }
 };
 const projectKeywords = ["project", "projects", "projek", "proyek", "perojek"];
+const hytamKeywords = ["hitam", "hytam", "hytam tech", "hytam-tech", "tech"];
 
 function setupSearch(panel) {
   const search = panel.querySelector(".goonyan");
@@ -81,35 +89,43 @@ function setupSearch(panel) {
     event.preventDefault();
     const query = input.value.trim();
     if (!query) return;
-    const keyword = query.toLowerCase();
+    const keyword = query.toLowerCase().replace(/\s+/g, " ");
     const match = keyword === "blog" ? searchDestinations.blog
       : projectKeywords.includes(keyword) ? searchDestinations.projects
+      : hytamKeywords.includes(keyword) ? searchDestinations.hytam
       : null;
+    const matches = match ? [match] : findHytamMembers(keyword);
     results.hidden = false;
     search.classList.add("goonyan-with-results");
     const count = document.createElement("p");
     count.className = "goonyan-result-count";
-    count.textContent = match ? "1 hasil untuk " + query : "0 hasil untuk " + query;
+    count.textContent = matches.length + " hasil untuk " + query;
     results.replaceChildren(count);
-    if (!match) {
+    if (!matches.length) {
       const empty = document.createElement("h3");
       empty.textContent = "Nyan Not Found";
       results.append(empty);
       return;
     }
-    const article = document.createElement("article");
-    const address = document.createElement("p");
-    address.className = "goonyan-result-address";
-    address.textContent = "nobinyan.my.id" + match.path;
-    const title = document.createElement("h3");
-    const link = document.createElement("a");
-    link.href = match.path;
-    link.textContent = match.title;
-    title.append(link);
-    const description = document.createElement("p");
-    description.textContent = match.description;
-    article.append(address, title, description);
-    results.append(article);
+    for (const match of matches) {
+      const article = document.createElement("article");
+      const address = document.createElement("p");
+      address.className = "goonyan-result-address";
+      address.textContent = match.url ?? "nobinyan.my.id" + match.path;
+      const title = document.createElement("h3");
+      const link = document.createElement("a");
+      link.href = match.url ?? match.path;
+      if (match.url) {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      }
+      link.textContent = match.title;
+      title.append(link);
+      const description = document.createElement("p");
+      description.textContent = match.description;
+      article.append(address, title, description);
+      results.append(article);
+    }
   });
   return () => {
     form.reset();
@@ -158,6 +174,7 @@ export const nyanfox = {
   <nav class="nyanfox-bookmarks" aria-label="Bookmark Nyanfox">
     <a class="nyanfox-blog-link" href="/blog"><span class="app-icon notes" aria-hidden="true"></span>Blog</a>
     <a class="nyanfox-blog-link" href="/projects"><span class="app-icon files" aria-hidden="true"></span>Projects</a>
+    <a class="nyanfox-blog-link" href="${hytamPath}"><img src="/assets/media/hytam-tech-icon.png" width="13" height="13" alt="">${hytamTitle}</a>
   </nav>
   <div class="nyanfox-page nyanfox-page-search">
     <section class="goonyan" aria-label="Goonyan Search">
